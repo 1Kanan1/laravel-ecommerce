@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HealthController;
@@ -28,4 +29,16 @@ Route::prefix('products')
     ->group(static function (): void {
         Route::get('/', 'index');
         Route::get('/{productSlug}', 'show');
+    });
+
+Route::prefix('admin')
+    ->middleware(['auth:sanctum', 'admin'])
+    ->group(static function (): void {
+        Route::prefix('categories')
+            ->controller(AdminCategoryController::class)
+            ->group(static function (): void {
+                Route::post('/', 'store');
+                Route::put('/{category}', 'update');
+                Route::delete('/{category}', 'destroy');
+            });
     });
