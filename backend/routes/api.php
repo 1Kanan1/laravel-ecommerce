@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,15 @@ Route::prefix('cart')
         Route::post('/items', 'addItem');
         Route::patch('/items/{cartItem}', 'updateItem');
         Route::delete('/items/{cartItem}', 'removeItem');
+    });
+
+Route::prefix('orders')
+    ->middleware('auth:sanctum')
+    ->controller(OrderController::class)
+    ->group(static function (): void {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::get('/{order}', 'show');
     });
 
 Route::prefix('admin')
