@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Enums\OrderStatus;
+use App\Enums\UserRole;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
@@ -23,7 +24,10 @@ class CartOrderModelsTest extends TestCase
     public function test_duplicate_cart_item_for_same_product_is_rejected(): void
     {
         $user = User::factory()->create();
-        $category = Category::create(['name' => 'Hoodies', 'slug' => 'hoodies']);
+        $category = Category::create([
+            'name' => 'Hoodies',
+            'slug' => 'hoodies',
+        ]);
         $product = Product::create([
             'category_id' => $category->id,
             'name' => 'Cotton Hoodie',
@@ -105,5 +109,19 @@ class CartOrderModelsTest extends TestCase
         static::assertNull($orderItem->product_id);
         static::assertSame('Canvas Sneaker', $orderItem->product_name);
         static::assertSame(7500, $orderItem->unit_price_cents);
+    }
+
+    public function test_database_seeder_is_idempotent(): void
+    {
+        $this->seed();
+        $this->seed();
+
+        static::assertSame(2, User::count());
+        static::assertSame(3, Category::count());
+        static::assertSame(6, Product::count());
+        static::assertSame(
+            UserRole::Admin,
+            User::query()->where('email', 'admin@shop.test')->first()->role,
+        );
     }
 }
