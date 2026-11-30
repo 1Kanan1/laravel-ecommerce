@@ -1,1 +1,279 @@
 @import 'tailwindcss';
+
+@theme {
+    --font-sans: 'Hanken Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --color-ink: #121212;
+    --color-ink-muted: #595952;
+    --color-surface: #f4f4f0;
+    --color-admin-canvas: #f1f1ef;
+    --color-line: #e3e3dc;
+    --color-pine: #004c3f;
+    --color-pine-hover: #00382e;
+    --color-pine-soft: #eaf3f0;
+}
+
+:root {
+    color-scheme: light;
+    accent-color: #004c3f;
+    caret-color: #004c3f;
+    scrollbar-color: #595952 #f4f4f0;
+    scrollbar-width: auto;
+}
+
+::selection {
+    background-color: #004c3f;
+    color: #ffffff;
+}
+
+body {
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: #ffffff;
+    text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    text-wrap: balance;
+}
+
+p {
+    text-wrap: pretty;
+}
+
+a {
+    text-underline-offset: 3px;
+}
+
+textarea {
+    resize: vertical;
+}
+
+:focus-visible {
+    outline: 2px solid #004c3f;
+    outline-offset: 2px;
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Visually hidden utility that stays accessible to assistive tech and reveals on focus */
+.visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+/* Post-interaction form validation styling (excludes checkboxes and range sliders) */
+:is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):user-invalid,
+:is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea)[aria-invalid='true'] {
+    border-color: #b42318;
+    background-color: #fef3f2;
+}
+
+/* Native <dialog> modal scroll containment (prevents page scroll underneath without mutating body overflow) */
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background-color: rgb(18 18 18 / 0);
+    transition-property: background-color, display, overlay;
+    transition-duration: 0.22s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+}
+
+dialog[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgb(18 18 18 / 0.42);
+
+    @starting-style {
+        background-color: rgb(18 18 18 / 0);
+    }
+}
+
+/* Slide-over cart drawer dialog with top-layer entry/exit transitions */
+dialog.cart-drawer {
+    inset: 0 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: min(27rem, 100dvw);
+    max-width: 100dvw;
+    height: 100dvh;
+    max-height: 100dvh;
+    background: #ffffff;
+    color: var(--color-ink);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.24s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-behavior: allow-discrete;
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: translateX(100%);
+    }
+}
+
+dialog.cart-drawer[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+dialog.cart-drawer[open]:where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: translateX(0);
+
+        @starting-style {
+            transform: translateX(100%);
+        }
+    }
+}
+
+/* Centered admin form modal dialog with top-layer entry/exit transitions */
+dialog.admin-modal {
+    margin: auto;
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 12px;
+    width: min(34rem, calc(100dvw - 2rem));
+    max-width: calc(100dvw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    background: #ffffff;
+    color: var(--color-ink);
+    box-shadow: 0 20px 50px rgb(18 18 18 / 0.16);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 0.2s;
+    transition-timing-function: ease-out;
+    transition-behavior: allow-discrete;
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: scale(0.96);
+    }
+}
+
+dialog.admin-modal[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+dialog.admin-modal[open]:where(:not([data-closing])) {
+    opacity: 1;
+
+    @starting-style {
+        opacity: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        transform: scale(1);
+
+        @starting-style {
+            transform: scale(0.96);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    dialog.cart-drawer,
+    dialog.admin-modal,
+    dialog::backdrop {
+        transition-duration: 0.1s;
+    }
+}
+
+/* Responsive data table with container-query stacked layout */
+.table-wrapper {
+    overflow: auto;
+    max-inline-size: 100%;
+    container-type: inline-size;
+}
+
+.responsive-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    text-align: left;
+}
+
+.responsive-table thead {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background-color: var(--color-surface);
+}
+
+.responsive-table th,
+.responsive-table td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-line);
+    vertical-align: middle;
+}
+
+.responsive-table tbody tr:last-child th,
+.responsive-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+@container (width < 640px) {
+    .responsive-table,
+    .responsive-table thead,
+    .responsive-table tbody,
+    .responsive-table tr,
+    .responsive-table th,
+    .responsive-table td {
+        display: block;
+    }
+
+    .responsive-table thead {
+        display: none;
+    }
+
+    .responsive-table tr {
+        margin-block-end: 0.75rem;
+        border: 1px solid var(--color-line);
+        border-radius: 10px;
+        background: #ffffff;
+        overflow: hidden;
+    }
+
+    .responsive-table tbody th {
+        background: var(--color-surface);
+        font-weight: 600;
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    .responsive-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    .responsive-table td::before {
+        content: attr(data-label);
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--color-ink-muted);
+    }
+}
