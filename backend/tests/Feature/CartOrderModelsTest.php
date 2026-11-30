@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Enums\OrderStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -58,5 +61,49 @@ class CartOrderModelsTest extends TestCase
         $this->expectException(UniqueConstraintViolationException::class);
 
         Cart::create(['user_id' => $user->id]);
+    }
+
+    public function test_order_item_preserves_snapshot_after_product_edit_and_delete(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::create(['name' => 'Shoes', 'slug' => 'shoes']);
+        $product = Product::create([
+            'category_id' => $category->id,
+            'name' => 'Canvas Sneaker',
+            'slug' => 'canvas-sneaker',
+            'price_cents' => 7500,
+            'stock_quantity' => 5,
+        ]);
+
+        $order = Order::create([
+            'user_id' => $user->id,
+            'status' => OrderStatus::Paid,
+            'total_cents' => 15_000,
+        ]);
+
+        $orderItem = OrderItem::create([
+            'order_id' => $order->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'unit_price_cents' => $product->price_cents,
+            'quantity' => 2,
+        ]);
+
+        $product->update([
+            'name' => 'Canvas Sneaker v2',
+            'price_cents' => 9900,
+        ]);
+
+        $orderItem->refresh();
+        static::assertSame('Canvas Sneaker', $orderItem->product_name);
+        static::assertSame(7500, $orderItem->unit_price_cents);
+        static::assertTrue($order->items->first()->is($orderItem));
+
+        $product->delete();
+
+        $orderItem->refresh();
+        static::assertNull($orderItem->product_id);
+        static::assertSame('Canvas Sneaker', $orderItem->product_name);
+        static::assertSame(7500, $orderItem->unit_price_cents);
     }
 }
