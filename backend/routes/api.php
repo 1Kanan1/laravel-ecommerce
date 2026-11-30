@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
+Route::get('/categories', [CategoryController::class, 'index']);
 
 Route::prefix('auth')
     ->controller(AuthController::class)
