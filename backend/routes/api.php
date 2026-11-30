@@ -2,7 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HealthController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
+
+Route::prefix('auth')
+    ->controller(AuthController::class)
+    ->group(static function (): void {
+        Route::middleware('web')->group(static function (): void {
+            Route::post('/register', 'register');
+            Route::post('/login', 'login');
+            Route::post('/logout', 'logout')->middleware('auth:sanctum');
+        });
+
+        Route::get('/me', 'me')->middleware('auth:sanctum');
+    });
