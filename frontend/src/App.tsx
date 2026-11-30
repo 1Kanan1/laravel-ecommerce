@@ -1,43 +1,101 @@
-import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Route, Routes } from 'react-router';
+import { CartDrawer } from './components/CartDrawer';
+import { StoreHeader } from './components/StoreHeader';
+import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
 import { apiRequest } from './lib/api';
+import { initFormAriaSync } from './lib/formValidation';
+import { AdminPage } from './pages/AdminPage';
+import { LoginPage } from './pages/LoginPage';
+import { OrderDetailPage } from './pages/OrderDetailPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { ProductDetailPage } from './pages/ProductDetailPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { StorefrontPage } from './pages/StorefrontPage';
+import type { Category, ResourceResponse } from './types/api';
 
-interface HealthResponse {
-    status: string;
-    app: string;
-    laravel_version: string;
-    php_version: string;
-}
+function StoreShell() {
+    const [categories, setCategories] = useState<Category[]>([]);
 
-function HomePage() {
-    const [health, setHealth] = useState<HealthResponse | null>(null);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        apiRequest<HealthResponse>('/api/health')
-            .then(setHealth)
-            .catch((err: Error) => setError(err.message));
+    const loadCategories = useCallback(async () => {
+        try {
+            const response = await apiRequest<ResourceResponse<Category[]>>('/api/categories');
+            setCategories(response.data);
+        } catch {
+            // Keep existing category state if API is unreachable during startup.
+        }
     }, []);
 
+    useEffect(() => {
+        void loadCategories();
+    }, [loadCategories]);
+
+    useEffect(() => initFormAriaSync(), []);
+
     return (
-        <main className="mx-auto max-w-2xl px-6 py-16">
-            <h1 className="text-3xl font-semibold tracking-tight">Storefront</h1>
-            {error && <p className="mt-3 text-red-600">API error: {error}</p>}
-            {health ? (
-                <p className="mt-3 text-neutral-600">
-                    Connected to {health.app} (Laravel {health.laravel_version}, PHP {health.php_version}).
-                </p>
-            ) : (
-                !error && <p className="mt-3 text-neutral-500">Connecting to API...</p>
-            )}
-        </main>
+        <div className="flex min-h-screen flex-col bg-white text-[#121212]">
+            <a
+                href="#main-content"
+                className="visually-hidden fixed top-2 left-2 z-50 rounded-md bg-[#004c3f] px-3 py-2 text-sm font-semibold text-white"
+            >
+                Skip to main content
+            </a>
+
+            <StoreHeader categories={categories} />
+
+            <main id="main-content" className="flex-1">
+                <Routes>
+                    <Route path="/" element={<StorefrontPage categories={categories} />} />
+                    <Route path="/products/:productSlug" element={<ProductDetailPage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/orders" element={<OrdersPage />} />
+                    <Route path="/orders/:orderId" element={<OrderDetailPage />} />
+                    <Route
+                        path="/admin"
+                        element={
+                            <AdminPage
+                                categories={categories}
+                                onCatalogChanged={loadCategories}
+                            />
+                        }
+                    />
+                    <Route
+                        path="*"
+                        element={
+                            <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
+                                <h1 className="text-2xl font-bold text-[#121212]">Page not found</h1>
+                                <Link
+                                    to="/"
+                                    className="mt-5 inline-block rounded-md bg-[#004c3f] px-4 py-2.5 text-sm font-semibold text-white"
+                                >
+                                    Return to store
+                                </Link>
+                            </div>
+                        }
+                    />
+                </Routes>
+            </main>
+
+            <footer className="border-t border-[#e3e3dc] bg-[#f4f4f0] px-4 py-8 text-xs text-[#595952] sm:px-6">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+                    <span className="font-semibold tracking-tight text-[#121212]">NORTHLOOM</span>
+                    <span>Laravel 13 API + React 19 TypeScript Storefront</span>
+                </div>
+            </footer>
+
+            <CartDrawer />
+        </div>
     );
 }
 
 export default function App() {
     return (
-        <Routes>
-            <Route path="/" element={<HomePage />} />
-        </Routes>
+        <AuthProvider>
+            <CartProvider>
+                <StoreShell />
+            </CartProvider>
+        </AuthProvider>
     );
 }
