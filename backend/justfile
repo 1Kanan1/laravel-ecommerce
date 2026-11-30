@@ -1,0 +1,57 @@
+default:
+    @just --list
+
+# Start Laravel API server (127.0.0.1:8000)
+serve:
+    php artisan serve
+
+# Run pending Laravel migrations
+migrate:
+    php artisan migrate
+
+# Run database seeders
+seed:
+    php artisan db:seed
+
+# Drop all tables, re-migrate, and seed
+fresh:
+    php artisan migrate:fresh --seed
+
+# Run backend PHPUnit test suite
+test:
+    php artisan test
+
+# Run PHPStan (Larastan) static analysis
+phpstan:
+    ./vendor/bin/phpstan analyse --memory-limit=512M
+
+# Open Laravel PHP REPL
+tinker:
+    php artisan tinker
+
+# List registered /api routes
+routes:
+    php artisan route:list --path=api
+
+# Format PHP code with Mago
+fmt:
+    ./vendor/bin/mago fmt
+
+# Check PHP formatting without modifying files
+fmt-check:
+    ./vendor/bin/mago fmt --check
+
+# Run Mago linter
+lint:
+    ./vendor/bin/mago lint
+
+# Auto-fix safe Mago lint issues
+lint-fix:
+    ./vendor/bin/mago lint --fix
+
+# Run Mago static analyzer
+analyze:
+    ./vendor/bin/mago analyze
+
+# Run format check, Mago lint, PHPStan, and tests
+check: fmt-check lint phpstan test

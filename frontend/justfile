@@ -1,0 +1,18 @@
+default:
+    @just --list
+
+# Start React Vite dev server (localhost:5173)
+dev:
+    bun run dev
+
+# Run TypeScript check
+typecheck:
+    bun run typecheck
+
+# Build production bundle
+build:
+    bun run build
+
+# Preview production bundle
+preview:
+    bun run preview

@@ -1,0 +1,5 @@
+.env
+.phpunit.result.cache
+*.bak-*
+frontend/node_modules/
+frontend/dist/
