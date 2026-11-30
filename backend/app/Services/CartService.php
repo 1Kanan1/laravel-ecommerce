@@ -14,10 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 final class CartService
 {
+    private const array CART_RELATIONS = ['items.product.category'];
+
     public function getCart(User $user): Cart
     {
         return Cart::firstOrCreate(['user_id' => $user->id])
-            ->load('items.product.category');
+            ->load(self::CART_RELATIONS);
     }
 
     public function addItem(User $user, AddCartItemData $data): Cart
@@ -33,28 +35,20 @@ final class CartService
         }
 
         $cart = Cart::firstOrCreate(['user_id' => $user->id]);
-
         $existing = CartItem::query()
             ->where('cart_id', $cart->id)
             ->where('product_id', $product->id)
             ->first();
 
         $newQuantity = ($existing->quantity ?? 0) + $data->quantity;
-
-        if ($newQuantity > $product->stock_quantity) {
-            throw ValidationException::withMessages([
-                'quantity' => [
-                    "Only {$product->stock_quantity} left in stock.",
-                ],
-            ]);
-        }
+        $this->ensureSufficientStock($product, $newQuantity);
 
         CartItem::updateOrCreate(
             ['cart_id' => $cart->id, 'product_id' => $product->id],
             ['quantity' => $newQuantity],
         );
 
-        return $cart->load('items.product.category');
+        return $cart->load(self::CART_RELATIONS);
     }
 
     public function updateItem(
@@ -69,17 +63,11 @@ final class CartService
             ]);
         }
 
-        if ($data->quantity > $product->stock_quantity) {
-            throw ValidationException::withMessages([
-                'quantity' => [
-                    "Only {$product->stock_quantity} left in stock.",
-                ],
-            ]);
-        }
+        $this->ensureSufficientStock($product, $data->quantity);
 
         $cartItem->update(['quantity' => $data->quantity]);
 
-        return $cartItem->cart->load('items.product.category');
+        return $cartItem->cart->load(self::CART_RELATIONS);
     }
 
     public function removeItem(CartItem $cartItem): Cart
@@ -87,6 +75,19 @@ final class CartService
         $cart = $cartItem->cart;
         $cartItem->delete();
 
-        return $cart->load('items.product.category');
+        return $cart->load(self::CART_RELATIONS);
+    }
+
+    private function ensureSufficientStock(
+        Product $product,
+        int $quantity,
+    ): void {
+        if ($quantity > $product->stock_quantity) {
+            throw ValidationException::withMessages([
+                'quantity' => [
+                    "Only {$product->stock_quantity} left in stock.",
+                ],
+            ]);
+        }
     }
 }

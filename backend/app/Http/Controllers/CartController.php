@@ -8,7 +8,6 @@ use App\Http\Requests\AddCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Http\Resources\CartResource;
 use App\Models\CartItem;
-use App\Models\User;
 use App\Services\CartService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -59,16 +58,5 @@ final class CartController extends Controller
         Gate::authorize('delete', $cartItem);
 
         return new CartResource($service->removeItem($cartItem));
-    }
-
-    private function authenticatedUser(Request $request): User
-    {
-        $user = $request->user();
-
-        if (! $user instanceof User) {
-            abort(401);
-        }
-
-        return $user;
     }
 }
