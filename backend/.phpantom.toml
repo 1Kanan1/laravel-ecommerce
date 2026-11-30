@@ -1,0 +1,9 @@
+#:schema https://raw.githubusercontent.com/PHPantom-dev/phpantom_lsp/main/config-schema.json
+
+[formatting]
+pint = ""
+
+[diagnostics]
+workspace = true
+possibly-empty-mismatches = true
+unused-parameters = true
