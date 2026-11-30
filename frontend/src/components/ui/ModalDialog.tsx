@@ -1,0 +1,166 @@
+import {
+    createContext,
+    useContext,
+    useEffect,
+    useId,
+    useRef,
+    type PointerEvent,
+    type ReactNode,
+} from 'react';
+import { closeTopLayer } from '../../lib/topLayer';
+import { CloseIcon } from '../Icons';
+
+interface ModalDialogContextValue {
+    titleId: string;
+    onClose: () => void;
+}
+
+const ModalDialogContext = createContext<ModalDialogContextValue | null>(null);
+
+function useModalDialogContext(): ModalDialogContextValue {
+    const context = useContext(ModalDialogContext);
+    if (!context) {
+        throw new Error('ModalDialog subcomponents must be used inside ModalDialog');
+    }
+    return context;
+}
+
+interface ModalDialogProps {
+    open: boolean;
+    variant?: 'modal' | 'drawer';
+    lightDismiss?: boolean;
+    onClose: () => void;
+    children: ReactNode;
+}
+
+function ModalDialogRoot({
+    open,
+    variant = 'modal',
+    lightDismiss = false,
+    onClose,
+    children,
+}: ModalDialogProps) {
+    const dialogRef = useRef<HTMLDialogElement>(null);
+    const pressedOutsideRef = useRef(false);
+    const titleId = useId();
+
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+
+        if (open && !dialog.open) {
+            dialog.removeAttribute('data-closing');
+            dialog.showModal();
+        } else if (!open && dialog.open) {
+            void closeTopLayer(dialog);
+        }
+    }, [open]);
+
+    function isOutside(event: PointerEvent<HTMLDialogElement>): boolean {
+        const dialog = dialogRef.current;
+        if (!dialog) return false;
+        const rect = dialog.getBoundingClientRect();
+        return (
+            event.clientX < rect.left ||
+            event.clientX > rect.right ||
+            event.clientY < rect.top ||
+            event.clientY > rect.bottom
+        );
+    }
+
+    return (
+        <ModalDialogContext.Provider value={{ titleId, onClose }}>
+            <dialog
+                ref={dialogRef}
+                className={variant === 'drawer' ? 'cart-drawer' : 'admin-modal'}
+                aria-labelledby={titleId}
+                {...(lightDismiss ? ({ closedby: 'any' } as Record<string, string>) : {})}
+                onCancel={(event) => {
+                    if (event.cancelable) {
+                        event.preventDefault();
+                        onClose();
+                    }
+                }}
+                onClose={onClose}
+                onPointerDown={
+                    lightDismiss
+                        ? (event) => {
+                              pressedOutsideRef.current = isOutside(event);
+                          }
+                        : undefined
+                }
+                onPointerUp={
+                    lightDismiss
+                        ? (event) => {
+                              if (pressedOutsideRef.current && isOutside(event)) {
+                                  onClose();
+                              }
+                              pressedOutsideRef.current = false;
+                          }
+                        : undefined
+                }
+            >
+                {children}
+            </dialog>
+        </ModalDialogContext.Provider>
+    );
+}
+
+interface ModalDialogHeaderProps {
+    title: ReactNode;
+    closeLabel: string;
+    autoFocusClose?: boolean;
+}
+
+function ModalDialogHeader({
+    title,
+    closeLabel,
+    autoFocusClose = false,
+}: ModalDialogHeaderProps) {
+    const { titleId, onClose } = useModalDialogContext();
+
+    return (
+        <div className="flex items-center justify-between border-b border-[#e3e3dc] px-5 py-4">
+            <h1 id={titleId} className="text-base font-semibold tracking-tight text-[#121212]">
+                {title}
+            </h1>
+            <button
+                type="button"
+                aria-label={closeLabel}
+                autoFocus={autoFocusClose}
+                onClick={onClose}
+                className="inline-flex size-8 items-center justify-center rounded-md text-[#595952] hover:bg-[#f4f4f0] hover:text-[#121212]"
+            >
+                <CloseIcon className="size-4" />
+            </button>
+        </div>
+    );
+}
+
+function ModalDialogBody({
+    children,
+    className = '',
+}: {
+    children: ReactNode;
+    className?: string;
+}) {
+    return <div className={`flex-1 overflow-y-auto px-5 py-4 ${className}`}>{children}</div>;
+}
+
+function ModalDialogFooter({
+    children,
+    className = '',
+}: {
+    children: ReactNode;
+    className?: string;
+}) {
+    return (
+        <div className={`border-t border-[#e3e3dc] px-5 py-4 ${className}`}>{children}</div>
+    );
+}
+
+export const ModalDialog = Object.assign(ModalDialogRoot, {
+    Header: ModalDialogHeader,
+    Body: ModalDialogBody,
+    Footer: ModalDialogFooter,
+});
