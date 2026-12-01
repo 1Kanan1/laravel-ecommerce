@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeftIcon } from '../components/Icons';
-import { DataTable } from '../components/ui/DataTable';
-import { EmptyState } from '../components/ui/EmptyState';
-import { ApiError, apiRequest } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/format';
-import type { Order, ResourceResponse } from '../types/api';
+import { ArrowLeftIcon } from '@/shared/ui/Icons';
+import { DataTable } from '@/shared/ui/DataTable';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
+import { ApiError, apiRequest } from '@/shared/api/client';
+import { formatDate, formatMoney } from '@/shared/lib/format';
+import type { Order, ResourceResponse } from '@/shared/types/api';
 
 export function OrderDetailPage() {
     const { orderId } = useParams<{ orderId: string }>();
@@ -45,8 +46,8 @@ export function OrderDetailPage() {
     if (loading) {
         return (
             <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-                <div className="h-8 w-40 animate-pulse rounded bg-[#f4f4f0]" />
-                <div className="mt-6 h-48 animate-pulse rounded-xl bg-[#f4f4f0]" />
+                <div className="h-8 w-40 animate-pulse rounded bg-oat" />
+                <div className="mt-6 h-48 animate-pulse rounded-2xl bg-oat" />
             </div>
         );
     }
@@ -59,10 +60,7 @@ export function OrderDetailPage() {
                 className="mx-auto max-w-2xl px-4 py-16 sm:px-6"
                 title={error ?? 'Order unavailable'}
                 action={
-                    <Link
-                        to="/orders"
-                        className="inline-flex items-center gap-2 rounded-md bg-[#004c3f] px-4 py-2.5 text-sm font-semibold text-white"
-                    >
+                    <Link to="/orders" className={buttonVariants({ variant: 'primary' })}>
                         <ArrowLeftIcon className="size-4" />
                         Back to orders
                     </Link>
@@ -72,23 +70,23 @@ export function OrderDetailPage() {
     }
 
     return (
-        <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
             <Link
                 to="/orders"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-[#595952] hover:text-[#121212]"
+                className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-ink"
             >
-                <ArrowLeftIcon className="size-4" />
+                <ArrowLeftIcon className="size-3.5" />
                 All orders
             </Link>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="tabular-nums text-2xl font-bold tracking-[-0.02em] text-[#121212]">
+                    <h1 className="font-mono tabular-nums text-3xl font-normal tracking-[-0.03em] text-ink">
                         Order #{order.id}
                     </h1>
-                    <p className="mt-1 text-sm text-[#595952]">{formatDate(order.created_at)}</p>
+                    <p className="mt-1 text-sm text-ink-muted">{formatDate(order.created_at)}</p>
                 </div>
-                <span className="inline-flex rounded-full bg-[#eaf3f0] px-3 py-1 text-xs font-semibold text-[#004c3f] capitalize">
+                <span className={badgeVariants({ tone: 'moss', capitalize: true, class: 'px-3 py-1 text-xs' })}>
                     {order.status}
                 </span>
             </div>
@@ -111,9 +109,9 @@ export function OrderDetailPage() {
                     </>
                 }
                 footer={
-                    <div className="flex items-center justify-between border-t border-[#e3e3dc] bg-[#f4f4f0]/60 px-4 py-4">
-                        <span className="text-sm font-semibold text-[#121212]">Order total</span>
-                        <span className="tabular-nums text-lg font-bold text-[#121212]">
+                    <div className="flex items-center justify-between border-t border-ink/10 bg-paper-alt px-4 py-4">
+                        <span className="text-sm font-medium text-ink">Order total</span>
+                        <span className="font-mono tabular-nums text-lg font-medium text-ink">
                             {formatMoney(order.total_cents)}
                         </span>
                     </div>
@@ -121,21 +119,24 @@ export function OrderDetailPage() {
             >
                 {order.items.map((item) => (
                     <tr key={item.id}>
-                        <th scope="row" className="font-medium text-[#121212]">
+                        <th scope="row" className="font-medium text-ink">
                             {item.product_name}
                         </th>
                         <td
                             data-label="Unit price"
-                            className="tabular-nums text-right text-[#595952]"
+                            className="font-mono tabular-nums text-right text-ink-muted"
                         >
                             {formatMoney(item.unit_price_cents)}
                         </td>
-                        <td data-label="Qty" className="tabular-nums text-right text-[#595952]">
+                        <td
+                            data-label="Qty"
+                            className="font-mono tabular-nums text-right text-ink-muted"
+                        >
                             {item.quantity}
                         </td>
                         <td
                             data-label="Line total"
-                            className="tabular-nums text-right font-semibold text-[#121212]"
+                            className="font-mono tabular-nums text-right font-medium text-ink"
                         >
                             {formatMoney(item.line_total_cents)}
                         </td>

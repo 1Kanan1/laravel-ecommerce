@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
-import { formatMoney } from '../../lib/format';
-import type { CartItem } from '../../types/api';
-import { TrashIcon } from '../Icons';
-import { ProductArtwork } from '../ProductArtwork';
-import { QuantityStepper } from '../ui/QuantityStepper';
+import { formatMoney } from '@/shared/lib/format';
+import type { CartItem } from '@/shared/types/api';
+import { TrashIcon } from '@/shared/ui/Icons';
+import { ProductArtwork } from '@/features/catalog/ProductArtwork';
+import { QuantityStepper } from '@/shared/ui/QuantityStepper';
 
 interface CartItemRowProps {
     item: CartItem;
@@ -18,7 +18,7 @@ export function CartItemRow({ item, busy, onNavigate, onChangeQuantity }: CartIt
             <Link
                 to={`/products/${item.product.url_slug}`}
                 onClick={onNavigate}
-                className="size-20 shrink-0 overflow-hidden rounded-lg border border-[#e3e3dc]"
+                className="size-20 shrink-0 overflow-hidden rounded-xl border border-ink/10"
             >
                 <ProductArtwork product={item.product} />
             </Link>
@@ -29,15 +29,15 @@ export function CartItemRow({ item, busy, onNavigate, onChangeQuantity }: CartIt
                         <Link
                             to={`/products/${item.product.url_slug}`}
                             onClick={onNavigate}
-                            className="block truncate text-sm font-semibold text-[#121212] hover:underline"
+                            className="block truncate text-sm font-medium text-ink hover:text-accent"
                         >
                             {item.product.name}
                         </Link>
-                        <p className="mt-0.5 tabular-nums text-xs text-[#595952]">
+                        <p className="mt-0.5 font-mono tabular-nums text-xs text-ink-muted">
                             {formatMoney(item.product.price_cents)} each
                         </p>
                     </div>
-                    <p className="shrink-0 tabular-nums text-sm font-semibold text-[#121212]">
+                    <p className="shrink-0 font-mono tabular-nums text-sm font-medium text-ink">
                         {formatMoney(item.line_total_cents)}
                     </p>
                 </div>
@@ -58,7 +58,7 @@ export function CartItemRow({ item, busy, onNavigate, onChangeQuantity }: CartIt
                         disabled={busy}
                         aria-label={`Remove ${item.product.name}`}
                         onClick={() => onChangeQuantity(item.id, 0)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#595952] hover:text-[#b42318] disabled:opacity-40"
+                        className="inline-flex items-center gap-1 text-xs text-ink-muted hover:text-danger disabled:opacity-40"
                     >
                         <TrashIcon className="size-3.5" />
                         Remove

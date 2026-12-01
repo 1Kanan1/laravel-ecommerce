@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { AlertBanner } from '../components/ui/AlertBanner';
-import { DataTable } from '../components/ui/DataTable';
-import { EmptyState } from '../components/ui/EmptyState';
-import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../lib/api';
-import { formatDate, formatMoney } from '../lib/format';
-import type { Order, PaginatedResponse } from '../types/api';
+import { AlertBanner } from '@/shared/ui/AlertBanner';
+import { DataTable } from '@/shared/ui/DataTable';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
+import { useAuth } from '@/features/auth/AuthContext';
+import { apiRequest } from '@/shared/api/client';
+import { formatDate, formatMoney } from '@/shared/lib/format';
+import type { Order, PaginatedResponse } from '@/shared/types/api';
 
 export function OrdersPage() {
     const { user, loading: authLoading } = useAuth();
@@ -48,10 +49,7 @@ export function OrdersPage() {
                 title="Sign in to view orders"
                 description="Your order history and itemized receipts live under your account."
                 action={
-                    <Link
-                        to="/login"
-                        className="rounded-md bg-[#004c3f] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#00382e]"
-                    >
+                    <Link to="/login" className={buttonVariants({ variant: 'primary' })}>
                         Sign in
                     </Link>
                 }
@@ -60,15 +58,15 @@ export function OrdersPage() {
     }
 
     return (
-        <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
+        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
             <div className="flex items-baseline justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#121212]">Orders</h1>
-                    <p className="mt-1 text-sm text-[#595952]">
+                    <h1 className="text-3xl font-normal tracking-[-0.03em] text-ink">Orders</h1>
+                    <p className="mt-1 text-sm text-ink-muted">
                         Immutable receipts snapshotted at checkout.
                     </p>
                 </div>
-                <Link to="/" className="text-sm font-semibold text-[#004c3f] hover:underline">
+                <Link to="/" className="text-sm font-medium text-accent hover:underline">
                     Back to store
                 </Link>
             </div>
@@ -78,7 +76,7 @@ export function OrdersPage() {
             {loading ? (
                 <div className="mt-8 space-y-3">
                     {Array.from({ length: 3 }).map((_, idx) => (
-                        <div key={idx} className="h-14 animate-pulse rounded-lg bg-[#f4f4f0]" />
+                        <div key={idx} className="h-14 animate-pulse rounded-xl bg-oat" />
                     ))}
                 </div>
             ) : orders.length === 0 ? (
@@ -87,10 +85,7 @@ export function OrdersPage() {
                     title="No orders yet"
                     description="Add a product to your cart and place an order to see your receipt here."
                     action={
-                        <Link
-                            to="/"
-                            className="rounded-md bg-[#004c3f] px-4 py-2 text-sm font-semibold text-white"
-                        >
+                        <Link to="/" className={buttonVariants({ variant: 'primary', size: 'sm' })}>
                             Browse catalog
                         </Link>
                     }
@@ -115,34 +110,34 @@ export function OrdersPage() {
                     }
                 >
                     {orders.map((order) => (
-                        <tr key={order.id} className="hover:bg-[#f4f4f0]/40">
+                        <tr key={order.id} className="hover:bg-paper">
                             <th
                                 scope="row"
-                                className="tabular-nums font-semibold text-[#121212]"
+                                className="font-mono tabular-nums font-medium text-ink"
                             >
                                 #{order.id}
                             </th>
-                            <td data-label="Placed" className="text-[#595952]">
+                            <td data-label="Placed" className="text-ink-muted">
                                 {formatDate(order.created_at)}
                             </td>
                             <td data-label="Status">
-                                <span className="inline-flex rounded-full bg-[#eaf3f0] px-2.5 py-0.5 text-xs font-semibold text-[#004c3f] capitalize">
+                                <span className={badgeVariants({ tone: 'moss', capitalize: true })}>
                                     {order.status}
                                 </span>
                             </td>
-                            <td data-label="Items" className="tabular-nums text-[#595952]">
+                            <td data-label="Items" className="font-mono tabular-nums text-ink-muted">
                                 {order.items.reduce((sum, item) => sum + item.quantity, 0)}
                             </td>
                             <td
                                 data-label="Total"
-                                className="tabular-nums text-right font-semibold text-[#121212]"
+                                className="font-mono tabular-nums text-right font-medium text-ink"
                             >
                                 {formatMoney(order.total_cents)}
                             </td>
                             <td data-label="Receipt" className="text-right">
                                 <Link
                                     to={`/orders/${order.id}`}
-                                    className="font-semibold text-[#004c3f] hover:underline"
+                                    className="font-medium text-accent hover:underline"
                                 >
                                     View
                                 </Link>

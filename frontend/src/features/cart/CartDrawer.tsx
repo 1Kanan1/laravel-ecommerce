@@ -1,14 +1,18 @@
+import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { useCart } from '../context/CartContext';
-import { ApiError } from '../lib/api';
-import { formatMoney } from '../lib/format';
-import { CartItemRow } from './storefront/CartItemRow';
-import { AlertBanner } from './ui/AlertBanner';
-import { EmptyState } from './ui/EmptyState';
-import { ModalDialog } from './ui/ModalDialog';
+import { useAuth } from '@/features/auth/AuthContext';
+import { ApiError } from '@/shared/api/client';
+import { formatMoney } from '@/shared/lib/format';
+import { AlertBanner } from '@/shared/ui/AlertBanner';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { ModalDialog } from '@/shared/ui/ModalDialog';
+import { buttonVariants } from '@/shared/ui/variants';
+import { useCart } from './CartContext';
+import { CartItemRow } from './CartItemRow';
 
 export function CartDrawer() {
+    const { user } = useAuth();
     const { cart, drawerOpen, busy, closeDrawer, updateItem, removeItem, checkout } = useCart();
     const navigate = useNavigate();
     const [error, setError] = useState<string | null>(null);
@@ -34,6 +38,11 @@ export function CartDrawer() {
 
     async function handleCheckout() {
         setError(null);
+        if (!user) {
+            closeDrawer();
+            navigate('/login?next=checkout');
+            return;
+        }
         try {
             const order = await checkout();
             navigate(`/orders/${order.id}`);
@@ -53,7 +62,7 @@ export function CartDrawer() {
                     <>
                         Your cart
                         {cart && cart.total_items > 0 && (
-                            <span className="ml-2 tabular-nums text-sm font-normal text-[#595952]">
+                            <span className="ml-2 font-mono tabular-nums text-xs font-normal text-ink-muted">
                                 ({cart.total_items})
                             </span>
                         )}
@@ -74,14 +83,14 @@ export function CartDrawer() {
                             <button
                                 type="button"
                                 onClick={closeDrawer}
-                                className="rounded-md bg-[#004c3f] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#00382e]"
+                                className={buttonVariants({ variant: 'primary', size: 'sm' })}
                             >
                                 Continue shopping
                             </button>
                         }
                     />
                 ) : (
-                    <ul className="divide-y divide-[#e3e3dc]">
+                    <ul className="divide-y divide-ink/10">
                         {items.map((item) => (
                             <CartItemRow
                                 key={item.id}
@@ -96,26 +105,36 @@ export function CartDrawer() {
             </ModalDialog.Body>
 
             {items.length > 0 && cart && (
-                <ModalDialog.Footer className="bg-[#f4f4f0]/60">
+                <ModalDialog.Footer className="bg-paper-alt">
                     <div className="flex items-baseline justify-between">
-                        <span className="text-sm font-medium text-[#595952]">Subtotal</span>
-                        <span className="tabular-nums text-lg font-bold text-[#121212]">
+                        <span className="text-sm text-ink-muted">Subtotal</span>
+                        <span className="font-mono tabular-nums text-lg font-medium text-ink">
                             {formatMoney(cart.subtotal_cents)}
                         </span>
                     </div>
-                    <p className="mt-1 text-xs text-[#595952]">
-                        Demo checkout locks inventory and creates an itemized order immediately.
+                    <p className="mt-1 font-mono text-[11px] text-ink-muted">
+                        {user
+                            ? 'Locks inventory via Postgres row locks and snapshots receipt immediately.'
+                            : 'Sign in or create an account to lock stock and place this order.'}
                     </p>
-                    <button
+                    <motion.button
                         type="button"
+                        whileTap={{ scale: 0.98 }}
                         disabled={busy}
                         onClick={() => void handleCheckout()}
-                        className="mt-4 w-full rounded-md bg-[#004c3f] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#00382e] disabled:opacity-50"
+                        className={buttonVariants({
+                            variant: 'accent',
+                            size: 'lg',
+                            fullWidth: true,
+                            class: 'mt-4',
+                        })}
                     >
                         {busy
                             ? 'Placing order…'
-                            : `Place order · ${formatMoney(cart.subtotal_cents)}`}
-                    </button>
+                            : user
+                              ? `Place order · ${formatMoney(cart.subtotal_cents)}`
+                              : `Sign in to place order · ${formatMoney(cart.subtotal_cents)}`}
+                    </motion.button>
                 </ModalDialog.Footer>
             )}
         </ModalDialog>

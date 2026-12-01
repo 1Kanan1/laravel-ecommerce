@@ -6,8 +6,8 @@ import {
     useState,
     type ReactNode,
 } from 'react';
-import { apiRequest, ensureCsrfCookie } from '../lib/api';
-import type { ResourceResponse, User } from '../types/api';
+import { apiRequest, ensureCsrfCookie } from '@/shared/api/client';
+import type { ResourceResponse, User } from '@/shared/types/api';
 
 interface RegisterPayload {
     name: string;
