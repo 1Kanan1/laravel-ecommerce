@@ -7,8 +7,8 @@ import {
     type PointerEvent,
     type ReactNode,
 } from 'react';
-import { closeTopLayer } from '../../lib/topLayer';
-import { CloseIcon } from '../Icons';
+import { closeTopLayer } from '@/shared/lib/topLayer';
+import { CloseIcon } from './Icons';
 
 interface ModalDialogContextValue {
     titleId: string;
@@ -27,15 +27,23 @@ function useModalDialogContext(): ModalDialogContextValue {
 
 interface ModalDialogProps {
     open: boolean;
-    variant?: 'modal' | 'drawer';
+    variant?: 'modal' | 'drawer' | 'command';
+    ariaLabel?: string;
     lightDismiss?: boolean;
     onClose: () => void;
     children: ReactNode;
 }
 
+const DIALOG_VARIANT_CLASS: Record<NonNullable<ModalDialogProps['variant']>, string> = {
+    modal: 'admin-modal',
+    drawer: 'cart-drawer',
+    command: 'command-dialog',
+};
+
 function ModalDialogRoot({
     open,
     variant = 'modal',
+    ariaLabel,
     lightDismiss = false,
     onClose,
     children,
@@ -72,8 +80,9 @@ function ModalDialogRoot({
         <ModalDialogContext.Provider value={{ titleId, onClose }}>
             <dialog
                 ref={dialogRef}
-                className={variant === 'drawer' ? 'cart-drawer' : 'admin-modal'}
-                aria-labelledby={titleId}
+                className={DIALOG_VARIANT_CLASS[variant]}
+                aria-label={ariaLabel}
+                aria-labelledby={ariaLabel ? undefined : titleId}
                 {...(lightDismiss ? ({ closedby: 'any' } as Record<string, string>) : {})}
                 onCancel={(event) => {
                     if (event.cancelable) {
@@ -120,8 +129,8 @@ function ModalDialogHeader({
     const { titleId, onClose } = useModalDialogContext();
 
     return (
-        <div className="flex items-center justify-between border-b border-[#e3e3dc] px-5 py-4">
-            <h1 id={titleId} className="text-base font-semibold tracking-tight text-[#121212]">
+        <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
+            <h1 id={titleId} className="text-base font-medium tracking-[-0.02em] text-ink">
                 {title}
             </h1>
             <button
@@ -129,7 +138,7 @@ function ModalDialogHeader({
                 aria-label={closeLabel}
                 autoFocus={autoFocusClose}
                 onClick={onClose}
-                className="inline-flex size-8 items-center justify-center rounded-md text-[#595952] hover:bg-[#f4f4f0] hover:text-[#121212]"
+                className="inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-oat/70 hover:text-ink"
             >
                 <CloseIcon className="size-4" />
             </button>
@@ -155,7 +164,7 @@ function ModalDialogFooter({
     className?: string;
 }) {
     return (
-        <div className={`border-t border-[#e3e3dc] px-5 py-4 ${className}`}>{children}</div>
+        <div className={`border-t border-ink/10 px-5 py-4 ${className}`}>{children}</div>
     );
 }
 

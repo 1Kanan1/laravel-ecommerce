@@ -12,14 +12,16 @@ export function DataTable({ caption, headers, children, footer, className = '' }
     const captionId = useId();
 
     return (
-        <div className={`overflow-hidden rounded-xl border border-[#e3e3dc] bg-white ${className}`}>
+        <div
+            className={`overflow-hidden rounded-2xl border border-ink/10 bg-white ${className}`}
+        >
             <div tabIndex={0} role="region" aria-labelledby={captionId} className="table-wrapper">
                 <table className="responsive-table text-sm">
                     <caption id={captionId} className="sr-only">
                         {caption}
                     </caption>
                     <thead>
-                        <tr className="text-xs font-semibold tracking-wide text-[#595952] uppercase">
+                        <tr className="font-mono text-[11px] font-medium tracking-[0.04em] text-ink-muted uppercase">
                             {headers}
                         </tr>
                     </thead>

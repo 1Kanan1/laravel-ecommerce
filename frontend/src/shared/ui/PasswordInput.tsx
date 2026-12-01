@@ -1,4 +1,5 @@
-import { EyeIcon, EyeOffIcon } from '../Icons';
+import { EyeIcon, EyeOffIcon } from './Icons';
+import { inputVariants } from './variants';
 
 interface PasswordInputProps {
     id: string;
@@ -43,13 +44,13 @@ export function PasswordInput({
                 aria-describedby={describedBy}
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="w-full rounded-md border border-[#e3e3dc] bg-white py-2.5 pr-10 pl-3.5 text-sm text-[#121212] focus:border-[#004c3f] focus:outline-none"
+                className={inputVariants({ class: 'pr-10' })}
             />
             <button
                 type="button"
                 onClick={onToggleVisibility}
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[#595952] hover:text-[#121212]"
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-ink-muted hover:text-ink"
             >
                 {showPassword ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </button>
