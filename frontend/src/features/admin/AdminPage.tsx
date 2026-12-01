@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { AdminCategoriesTable } from '../components/admin/AdminCategoriesTable';
-import { AdminProductsTable } from '../components/admin/AdminProductsTable';
-import { CategoryFormModal } from '../components/admin/CategoryFormModal';
-import { ProductFormModal } from '../components/admin/ProductFormModal';
-import { PlusIcon } from '../components/Icons';
-import { AlertBanner } from '../components/ui/AlertBanner';
-import { EmptyState } from '../components/ui/EmptyState';
-import { useAuth } from '../context/AuthContext';
-import { useAdminCatalog } from '../hooks/useAdminCatalog';
-import type { Category, Product } from '../types/api';
+import { AdminCategoriesTable } from './AdminCategoriesTable';
+import { AdminHeader } from './AdminHeader';
+import { AdminProductsTable } from './AdminProductsTable';
+import { AdminTabs, type AdminTab } from './AdminTabs';
+import { CategoryFormModal } from './CategoryFormModal';
+import { ProductFormModal } from './ProductFormModal';
+import { AlertBanner } from '@/shared/ui/AlertBanner';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { buttonVariants } from '@/shared/ui/variants';
+import { useAuth } from '@/features/auth/AuthContext';
+import { useAdminCatalog } from './useAdminCatalog';
+import type { Category, Product } from '@/shared/types/api';
 
 interface AdminPageProps {
     categories: Category[];
     onCatalogChanged: () => Promise<void>;
 }
-
-type AdminTab = 'products' | 'categories';
 
 export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
     const { user, loading: authLoading } = useAuth();
@@ -32,10 +32,10 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
 
     if (authLoading) {
         return (
-            <div className="min-h-[60vh] bg-[#f1f1ef] px-4 py-10 sm:px-6">
+            <div className="min-h-[60vh] bg-paper-alt px-4 py-10 sm:px-6">
                 <div className="mx-auto max-w-6xl space-y-4">
-                    <div className="h-8 w-48 animate-pulse rounded bg-[#e3e3dc]" />
-                    <div className="h-64 animate-pulse rounded-xl bg-white" />
+                    <div className="h-8 w-48 animate-pulse rounded bg-line" />
+                    <div className="h-64 animate-pulse rounded-2xl bg-white" />
                 </div>
             </div>
         );
@@ -51,16 +51,10 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
                 description="Sign in with an administrator account to manage categories and inventory."
                 action={
                     <>
-                        <Link
-                            to="/login"
-                            className="rounded-md bg-[#004c3f] px-4 py-2.5 text-sm font-semibold text-white"
-                        >
+                        <Link to="/login" className={buttonVariants({ variant: 'primary' })}>
                             Sign in
                         </Link>
-                        <Link
-                            to="/"
-                            className="rounded-md border border-[#e3e3dc] px-4 py-2.5 text-sm font-semibold text-[#121212]"
-                        >
+                        <Link to="/" className={buttonVariants({ variant: 'outline' })}>
                             Return to store
                         </Link>
                     </>
@@ -82,52 +76,19 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
     }
 
     return (
-        <div className="min-h-[calc(100vh-8rem)] bg-[#f1f1ef] px-4 py-8 sm:px-6">
+        <div className="min-h-[calc(100vh-8rem)] bg-paper-alt px-4 py-10 sm:px-6">
             <div className="mx-auto max-w-6xl">
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h1 className="text-2xl font-bold tracking-[-0.02em] text-[#121212]">
-                            Store admin
-                        </h1>
-                        <p className="mt-1 text-sm text-[#595952]">
-                            Manage catalog inventory, draft visibility, and storefront categories.
-                        </p>
-                    </div>
+                <AdminHeader tab={tab} onCreate={openCreateModal} />
 
-                    <button
-                        type="button"
-                        onClick={openCreateModal}
-                        className="inline-flex items-center gap-1.5 rounded-md bg-[#121212] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#2a2a28]"
-                    >
-                        <PlusIcon className="size-4" />
-                        {tab === 'products' ? 'Add product' : 'Add category'}
-                    </button>
-                </div>
-
-                <div className="mt-6 flex gap-1 border-b border-[#e3e3dc]">
-                    {(['products', 'categories'] as const).map((nextTab) => {
-                        const active = tab === nextTab;
-                        const count =
-                            nextTab === 'products' ? catalog.products.length : categories.length;
-                        return (
-                            <button
-                                key={nextTab}
-                                type="button"
-                                onClick={() => {
-                                    setTab(nextTab);
-                                    catalog.setBannerError(null);
-                                }}
-                                className={
-                                    active
-                                        ? 'border-b-2 border-[#121212] px-4 py-2.5 text-sm font-semibold text-[#121212] capitalize'
-                                        : 'border-b-2 border-transparent px-4 py-2.5 text-sm font-medium text-[#595952] capitalize hover:text-[#121212]'
-                                }
-                            >
-                                {nextTab} ({count})
-                            </button>
-                        );
-                    })}
-                </div>
+                <AdminTabs
+                    tab={tab}
+                    productCount={catalog.products.length}
+                    categoryCount={categories.length}
+                    onSelect={(nextTab) => {
+                        setTab(nextTab);
+                        catalog.setBannerError(null);
+                    }}
+                />
 
                 {catalog.bannerError && (
                     <AlertBanner message={catalog.bannerError} className="mt-5" />

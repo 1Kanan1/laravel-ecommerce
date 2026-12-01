@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import type { Category } from '../../types/api';
-import { FormField } from '../ui/FormField';
-import { ModalDialog } from '../ui/ModalDialog';
+import type { Category } from '@/shared/types/api';
+import { FormField } from '@/shared/ui/FormField';
+import { ModalDialog } from '@/shared/ui/ModalDialog';
+import { buttonVariants, inputVariants } from '@/shared/ui/variants';
 
 export interface CategoryPayload {
     name: string;
@@ -16,9 +17,6 @@ interface CategoryFormModalProps {
     onClose: () => void;
     onSubmit: (payload: CategoryPayload) => Promise<void>;
 }
-
-const INPUT_CLASS =
-    'w-full rounded-md border border-[#e3e3dc] bg-white px-3 py-2 text-sm focus:border-[#004c3f] focus:outline-none';
 
 export function CategoryFormModal({
     open,
@@ -72,7 +70,7 @@ export function CategoryFormModal({
                             aria-describedby={errors.name?.[0] ? 'cat-name-error' : undefined}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className={INPUT_CLASS}
+                            className={inputVariants({ size: 'sm' })}
                         />
                     </FormField>
 
@@ -90,7 +88,7 @@ export function CategoryFormModal({
                             aria-describedby={errors.slug?.[0] ? 'cat-slug-error' : undefined}
                             value={slug}
                             onChange={(e) => setSlug(e.target.value)}
-                            className={INPUT_CLASS}
+                            className={inputVariants({ size: 'sm' })}
                         />
                     </FormField>
                 </ModalDialog.Body>
@@ -99,14 +97,14 @@ export function CategoryFormModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-md border border-[#e3e3dc] px-4 py-2 text-sm font-medium text-[#121212] hover:bg-[#f4f4f0]"
+                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
                     >
                         Cancel
                     </button>
                     <button
                         type="submit"
                         disabled={saving}
-                        className="rounded-md bg-[#121212] px-4 py-2 text-sm font-semibold text-white hover:bg-[#2a2a28] disabled:opacity-50"
+                        className={buttonVariants({ variant: 'primary', size: 'sm' })}
                     >
                         {saving ? 'Saving…' : 'Save category'}
                     </button>

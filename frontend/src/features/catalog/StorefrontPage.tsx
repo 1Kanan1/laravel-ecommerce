@@ -1,24 +1,22 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { CatalogToolbar } from '../components/storefront/CatalogToolbar';
-import { PaginationBar } from '../components/storefront/PaginationBar';
-import { ProductGrid } from '../components/storefront/ProductGrid';
-import { StoreHero } from '../components/storefront/StoreHero';
-import { AlertBanner } from '../components/ui/AlertBanner';
-import { useAuth } from '../context/AuthContext';
-import { useCart } from '../context/CartContext';
-import { ApiError, apiRequest } from '../lib/api';
-import type { Category, PaginatedResponse, PaginationMeta, Product } from '../types/api';
+import { useSearchParams } from 'react-router';
+import { useCart } from '@/features/cart/CartContext';
+import { ApiError, apiRequest } from '@/shared/api/client';
+import type { Category, PaginatedResponse, PaginationMeta, Product } from '@/shared/types/api';
+import { AlertBanner } from '@/shared/ui/AlertBanner';
+import { CatalogToolbar } from './CatalogToolbar';
+import { PaginationBar } from './PaginationBar';
+import { ProductGrid } from './ProductGrid';
+import { StoreHero } from './StoreHero';
 
 interface StorefrontPageProps {
     categories: Category[];
+    onOpenCommand: () => void;
 }
 
-export function StorefrontPage({ categories }: StorefrontPageProps) {
+export function StorefrontPage({ categories, onOpenCommand }: StorefrontPageProps) {
     const [searchParams, setSearchParams] = useSearchParams();
-    const { user } = useAuth();
     const { addItem, busy } = useCart();
-    const navigate = useNavigate();
 
     const categorySlug = searchParams.get('category') ?? '';
     const searchQuery = searchParams.get('search') ?? '';
@@ -26,6 +24,7 @@ export function StorefrontPage({ categories }: StorefrontPageProps) {
 
     const [searchInput, setSearchInput] = useState(searchQuery);
     const [products, setProducts] = useState<Product[]>([]);
+    const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
     const [meta, setMeta] = useState<PaginationMeta | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -52,6 +51,9 @@ export function StorefrontPage({ categories }: StorefrontPageProps) {
                 if (cancelled) return;
                 setProducts(response.data);
                 setMeta(response.meta);
+                if (!categorySlug && !searchQuery && page === 1 && response.data.length > 0) {
+                    setFeaturedProducts(response.data.slice(0, 3));
+                }
             })
             .catch((err: Error) => {
                 if (!cancelled) setError(err.message);
@@ -84,20 +86,27 @@ export function StorefrontPage({ categories }: StorefrontPageProps) {
         setSearchParams(params);
     }
 
-    function clearFilters() {
+    function clearSearchOnly() {
+        setSearchInput('');
+        const params = new URLSearchParams(searchParams);
+        params.delete('search');
+        params.delete('page');
+        setSearchParams(params);
+        window.requestAnimationFrame(() => {
+            document.getElementById('catalog')?.scrollIntoView({ behavior: 'instant' });
+        });
+    }
+
+    function clearAllFilters() {
         setSearchInput('');
         setSearchParams(new URLSearchParams());
     }
 
     async function handleQuickAdd(product: Product) {
         setActionError(null);
-        if (!user) {
-            navigate('/login');
-            return;
-        }
         setAddingId(product.id);
         try {
-            await addItem(product.id, 1);
+            await addItem(product, 1);
         } catch (err) {
             setActionError(err instanceof ApiError ? err.message : 'Could not add item to cart.');
         } finally {
@@ -106,22 +115,26 @@ export function StorefrontPage({ categories }: StorefrontPageProps) {
     }
 
     const activeCategory = categories.find((c) => c.slug === categorySlug);
-    const isHome = !categorySlug && !searchQuery && page === 1;
 
     return (
         <div>
-            {isHome && (
-                <StoreHero
-                    featured={products[0]}
-                    firstCategory={categories[0]}
-                    busy={busy}
-                    addingId={addingId}
-                    onBrowseCategory={(slug) => updateFilter({ category: slug })}
-                    onQuickAdd={(product) => void handleQuickAdd(product)}
-                />
-            )}
+            <StoreHero
+                featuredProducts={featuredProducts.length > 0 ? featuredProducts : products}
+                loading={loading}
+                firstCategory={categories[0]}
+                busy={busy}
+                addingId={addingId}
+                onBrowseCategory={(slug) => {
+                    updateFilter({ category: slug });
+                    window.requestAnimationFrame(() => {
+                        document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                    });
+                }}
+                onQuickAdd={(product) => void handleQuickAdd(product)}
+                onOpenCommand={onOpenCommand}
+            />
 
-            <section id="catalog" className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-12">
+            <section id="catalog" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-12 sm:px-6 lg:py-16">
                 <CatalogToolbar
                     categories={categories}
                     activeCategory={activeCategory}
@@ -131,8 +144,8 @@ export function StorefrontPage({ categories }: StorefrontPageProps) {
                     meta={meta}
                     onSearchInputChange={setSearchInput}
                     onSearchSubmit={() => updateFilter({ search: searchInput })}
+                    onClearSearch={clearSearchOnly}
                     onSelectCategory={(slug) => updateFilter({ category: slug })}
-                    onClearFilters={clearFilters}
                 />
 
                 {(error || actionError) && (
@@ -145,7 +158,7 @@ export function StorefrontPage({ categories }: StorefrontPageProps) {
                     busy={busy}
                     addingId={addingId}
                     onQuickAdd={(item) => void handleQuickAdd(item)}
-                    onClearFilters={clearFilters}
+                    onClearFilters={clearAllFilters}
                 />
 
                 {meta && (

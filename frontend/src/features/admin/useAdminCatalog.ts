@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CategoryPayload } from '../components/admin/CategoryFormModal';
-import type { ProductPayload } from '../components/admin/ProductFormModal';
-import { ApiError, apiRequest, ensureCsrfCookie } from '../lib/api';
-import type { Category, PaginatedResponse, Product, ResourceResponse } from '../types/api';
+import type { CategoryPayload } from './CategoryFormModal';
+import type { ProductPayload } from './ProductFormModal';
+import { ApiError, apiRequest, ensureCsrfCookie } from '@/shared/api/client';
+import type { Category, PaginatedResponse, Product, ResourceResponse } from '@/shared/types/api';
 
 interface UseAdminCatalogOptions {
     enabled: boolean;

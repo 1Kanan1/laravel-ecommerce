@@ -1,6 +1,7 @@
-import { formatMoney } from '../../lib/format';
-import type { Product } from '../../types/api';
-import { DataTable } from '../ui/DataTable';
+import { formatMoney } from '@/shared/lib/format';
+import type { Product } from '@/shared/types/api';
+import { DataTable } from '@/shared/ui/DataTable';
+import { badgeVariants } from '@/shared/ui/variants';
 
 interface AdminProductsTableProps {
     products: Product[];
@@ -17,9 +18,9 @@ export function AdminProductsTable({
 }: AdminProductsTableProps) {
     if (loading) {
         return (
-            <div className="mt-5 space-y-3 rounded-xl border border-[#e3e3dc] bg-white p-5">
+            <div className="mt-5 space-y-3 rounded-2xl border border-ink/10 bg-white p-5">
                 {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="h-10 animate-pulse rounded bg-[#f4f4f0]" />
+                    <div key={i} className="h-10 animate-pulse rounded-lg bg-paper-alt" />
                 ))}
             </div>
         );
@@ -47,36 +48,30 @@ export function AdminProductsTable({
             }
         >
             {products.map((product) => (
-                <tr key={product.id} className="hover:bg-[#f4f4f0]/40">
-                    <th scope="row" className="font-semibold text-[#121212]">
+                <tr key={product.id} className="hover:bg-paper">
+                    <th scope="row" className="font-medium text-ink">
                         <div>{product.name}</div>
-                        <div className="font-mono text-xs font-normal text-[#595952]">
+                        <div className="font-mono text-[11px] font-normal text-ink-muted">
                             {product.url_slug}
                         </div>
                     </th>
                     <td data-label="Status">
-                        <span
-                            className={
-                                product.is_active
-                                    ? 'inline-flex rounded-full bg-[#eaf3f0] px-2.5 py-0.5 text-xs font-semibold text-[#004c3f]'
-                                    : 'inline-flex rounded-full bg-[#f4f4f0] px-2.5 py-0.5 text-xs font-semibold text-[#595952]'
-                            }
-                        >
+                        <span className={badgeVariants({ tone: product.is_active ? 'moss' : 'neutral' })}>
                             {product.is_active ? 'Active' : 'Draft'}
                         </span>
                     </td>
-                    <td data-label="Category" className="text-[#595952]">
+                    <td data-label="Category" className="text-ink-muted">
                         {product.category?.name ?? '—'}
                     </td>
                     <td
                         data-label="Inventory"
-                        className="tabular-nums text-right text-[#121212]"
+                        className="font-mono tabular-nums text-right text-ink"
                     >
                         {product.stock_quantity} in stock
                     </td>
                     <td
                         data-label="Price"
-                        className="tabular-nums text-right font-semibold text-[#121212]"
+                        className="font-mono tabular-nums text-right font-medium text-ink"
                     >
                         {formatMoney(product.price_cents)}
                     </td>
@@ -85,14 +80,14 @@ export function AdminProductsTable({
                             <button
                                 type="button"
                                 onClick={() => onEdit(product)}
-                                className="font-semibold text-[#004c3f] hover:underline"
+                                className="font-medium text-accent hover:underline"
                             >
                                 Edit
                             </button>
                             <button
                                 type="button"
                                 onClick={() => onDelete(product)}
-                                className="font-medium text-[#b42318] hover:underline"
+                                className="text-ink-muted hover:text-danger hover:underline"
                             >
                                 Delete
                             </button>

@@ -1,5 +1,5 @@
-import type { Category } from '../../types/api';
-import { DataTable } from '../ui/DataTable';
+import type { Category } from '@/shared/types/api';
+import { DataTable } from '@/shared/ui/DataTable';
 
 interface AdminCategoriesTableProps {
     categories: Category[];
@@ -30,16 +30,16 @@ export function AdminCategoriesTable({
             }
         >
             {categories.map((category) => (
-                <tr key={category.id} className="hover:bg-[#f4f4f0]/40">
-                    <th scope="row" className="font-semibold text-[#121212]">
+                <tr key={category.id} className="hover:bg-paper">
+                    <th scope="row" className="font-medium text-ink">
                         {category.name}
                     </th>
-                    <td data-label="Slug" className="font-mono text-xs text-[#595952]">
+                    <td data-label="Slug" className="font-mono text-xs text-ink-muted">
                         {category.slug}
                     </td>
                     <td
                         data-label="Active products"
-                        className="tabular-nums text-right text-[#121212]"
+                        className="font-mono tabular-nums text-right text-ink"
                     >
                         {category.products_count ?? 0}
                     </td>
@@ -48,14 +48,14 @@ export function AdminCategoriesTable({
                             <button
                                 type="button"
                                 onClick={() => onEdit(category)}
-                                className="font-semibold text-[#004c3f] hover:underline"
+                                className="font-medium text-accent hover:underline"
                             >
                                 Edit
                             </button>
                             <button
                                 type="button"
                                 onClick={() => onDelete(category)}
-                                className="font-medium text-[#b42318] hover:underline"
+                                className="text-ink-muted hover:text-danger hover:underline"
                             >
                                 Delete
                             </button>

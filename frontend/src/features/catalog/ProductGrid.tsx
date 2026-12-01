@@ -1,5 +1,6 @@
-import type { Product } from '../../types/api';
-import { EmptyState } from '../ui/EmptyState';
+import type { Product } from '@/shared/types/api';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { buttonVariants } from '@/shared/ui/variants';
 import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
@@ -23,10 +24,13 @@ export function ProductGrid({
         return (
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 6 }).map((_, index) => (
-                    <div key={index} className="space-y-3">
-                        <div className="aspect-[4/5] animate-pulse rounded-xl bg-[#f4f4f0]" />
-                        <div className="h-4 w-2/3 animate-pulse rounded bg-[#f4f4f0]" />
-                        <div className="h-4 w-1/4 animate-pulse rounded bg-[#f4f4f0]" />
+                    <div
+                        key={index}
+                        className="overflow-hidden rounded-2xl border border-ink/8 bg-white p-4"
+                    >
+                        <div className="aspect-square animate-pulse rounded-xl bg-paper-alt" />
+                        <div className="mt-4 h-4 w-2/3 animate-pulse rounded bg-paper-alt" />
+                        <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-paper-alt" />
                     </div>
                 ))}
             </div>
@@ -43,7 +47,7 @@ export function ProductGrid({
                     <button
                         type="button"
                         onClick={onClearFilters}
-                        className="rounded-md bg-[#121212] px-4 py-2 text-sm font-semibold text-white"
+                        className={buttonVariants({ variant: 'primary', size: 'sm' })}
                     >
                         Show all products
                     </button>
@@ -53,11 +57,12 @@ export function ProductGrid({
     }
 
     return (
-        <div className="mt-8 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {products.map((product, index) => (
                 <ProductCard
                     key={product.id}
                     product={product}
+                    index={index}
                     busy={busy}
                     adding={addingId === product.id}
                     onQuickAdd={onQuickAdd}
