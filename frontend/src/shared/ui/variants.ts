@@ -1,4 +1,4 @@
-import { tv, type VariantProps } from 'tailwind-variants';
+import { tv } from 'tailwind-variants';
 
 export const buttonVariants = tv({
     base: 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45',
@@ -62,7 +62,3 @@ export const badgeVariants = tv({
         tone: 'neutral',
     },
 });
-
-export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
-export type InputVariantProps = VariantProps<typeof inputVariants>;
-export type BadgeVariantProps = VariantProps<typeof badgeVariants>;

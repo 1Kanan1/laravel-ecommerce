@@ -3,6 +3,7 @@ import {
     useContext,
     useEffect,
     useId,
+    useMemo,
     useRef,
     type PointerEvent,
     type ReactNode,
@@ -40,6 +41,9 @@ const DIALOG_VARIANT_CLASS: Record<NonNullable<ModalDialogProps['variant']>, str
     command: 'command-dialog',
 };
 
+const SUPPORTS_NATIVE_CLOSED_BY =
+    typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
+
 function ModalDialogRoot({
     open,
     variant = 'modal',
@@ -50,7 +54,10 @@ function ModalDialogRoot({
 }: ModalDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const pressedOutsideRef = useRef(false);
+    const isOpenRef = useRef(open);
     const titleId = useId();
+
+    isOpenRef.current = open;
 
     useEffect(() => {
         const dialog = dialogRef.current;
@@ -59,10 +66,14 @@ function ModalDialogRoot({
         if (open && !dialog.open) {
             dialog.removeAttribute('data-closing');
             dialog.showModal();
+            const focusTarget = dialog.querySelector<HTMLElement>('[data-autofocus]');
+            focusTarget?.focus();
         } else if (!open && dialog.open) {
             void closeTopLayer(dialog);
         }
     }, [open]);
+
+    const contextValue = useMemo(() => ({ titleId, onClose }), [titleId, onClose]);
 
     function isOutside(event: PointerEvent<HTMLDialogElement>): boolean {
         const dialog = dialogRef.current;
@@ -76,8 +87,10 @@ function ModalDialogRoot({
         );
     }
 
+    const useLightDismissFallback = lightDismiss && !SUPPORTS_NATIVE_CLOSED_BY;
+
     return (
-        <ModalDialogContext.Provider value={{ titleId, onClose }}>
+        <ModalDialogContext value={contextValue}>
             <dialog
                 ref={dialogRef}
                 className={DIALOG_VARIANT_CLASS[variant]}
@@ -90,16 +103,21 @@ function ModalDialogRoot({
                         onClose();
                     }
                 }}
-                onClose={onClose}
+                onClose={(event) => {
+                    event.currentTarget.returnValue = '';
+                    if (isOpenRef.current) {
+                        onClose();
+                    }
+                }}
                 onPointerDown={
-                    lightDismiss
+                    useLightDismissFallback
                         ? (event) => {
                               pressedOutsideRef.current = isOutside(event);
                           }
                         : undefined
                 }
                 onPointerUp={
-                    lightDismiss
+                    useLightDismissFallback
                         ? (event) => {
                               if (pressedOutsideRef.current && isOutside(event)) {
                                   onClose();
@@ -111,7 +129,7 @@ function ModalDialogRoot({
             >
                 {children}
             </dialog>
-        </ModalDialogContext.Provider>
+        </ModalDialogContext>
     );
 }
 
@@ -136,7 +154,7 @@ function ModalDialogHeader({
             <button
                 type="button"
                 aria-label={closeLabel}
-                autoFocus={autoFocusClose}
+                data-autofocus={autoFocusClose ? '' : undefined}
                 onClick={onClose}
                 className="inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-oat/70 hover:text-ink"
             >

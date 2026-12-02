@@ -20,316 +20,258 @@
     --color-danger-soft: #fef3f2;
 }
 
-:root {
-    color-scheme: light;
-    accent-color: #f54e00;
-    caret-color: #f54e00;
-    scrollbar-color: #8a877d #f2f1ed;
-    scrollbar-width: auto;
-}
-
-::selection {
-    background-color: #f54e00;
-    color: #ffffff;
-}
-
-body {
-    font-family: var(--font-sans);
-    color: var(--color-ink);
-    background-color: var(--color-paper);
-    text-rendering: optimizeLegibility;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-    text-wrap: balance;
-}
-
-p {
-    text-wrap: pretty;
-}
-
-a {
-    text-underline-offset: 3px;
-}
-
-textarea {
-    resize: vertical;
-}
-
-:focus-visible {
-    outline: 2px solid #f54e00;
-    outline-offset: 2px;
-}
-
-.tabular-nums {
-    font-variant-numeric: tabular-nums;
-}
-
-/* Cursor-inspired warm painterly landscape frame behind floating hero showcase */
-.hero-atmosphere {
-    background-color: #d9cfc1;
-    background-image:
-        radial-gradient(ellipse 85% 65% at 15% 15%, rgb(245 78 0 / 0.24), transparent 58%),
-        radial-gradient(ellipse 75% 70% at 88% 20%, rgb(137 156 138 / 0.34), transparent 60%),
-        radial-gradient(ellipse 90% 60% at 50% 100%, rgb(92 84 68 / 0.42), transparent 64%),
-        linear-gradient(155deg, #ebe6dc 0%, #d8cfc0 48%, #bfb5a3 100%);
-}
-
-/* Visually hidden utility that stays accessible to assistive tech and reveals on focus */
-.visually-hidden:where(:not(:focus-within, :active)) {
-    position: absolute !important;
-    clip-path: inset(50%) !important;
-    overflow: hidden !important;
-    width: 1px !important;
-    height: 1px !important;
-    margin: -1px !important;
-    padding: 0 !important;
-    border: 0 !important;
-    white-space: nowrap !important;
-}
-
-/* Post-interaction form validation styling (excludes checkboxes and range sliders) */
-:is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):user-invalid,
-:is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea)[aria-invalid='true'] {
-    border-color: #b42318;
-    background-color: #fef3f2;
-}
-
-/* Native <dialog> modal scroll containment */
-dialog:modal {
-    overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
-    background-color: rgb(38 37 30 / 0);
-    transition-property: background-color, display, overlay;
-    transition-duration: 0.2s;
-    transition-timing-function: ease-out;
-    transition-behavior: allow-discrete;
-}
-
-dialog[open]:where(:not([data-closing]))::backdrop {
-    background-color: rgb(38 37 30 / 0.36);
-    backdrop-filter: blur(3px);
-
-    @starting-style {
-        background-color: rgb(38 37 30 / 0);
-    }
-}
-
-/* Slide-over cart drawer dialog */
-dialog.cart-drawer {
-    inset: 0 0 0 auto;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-left: 1px solid rgb(38 37 30 / 0.1);
-    width: min(27rem, 100dvw);
-    max-width: 100dvw;
-    height: 100dvh;
-    max-height: 100dvh;
-    background: var(--color-paper);
-    color: var(--color-ink);
-    opacity: 0;
-    transition-property: opacity, transform, display, overlay;
-    transition-duration: 0.24s;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    transition-behavior: allow-discrete;
-
-    @media (prefers-reduced-motion: no-preference) {
-        transform: translateX(100%);
-    }
-}
-
-dialog.cart-drawer[open] {
-    display: flex;
-    flex-direction: column;
-}
-
-dialog.cart-drawer[open]:where(:not([data-closing])) {
-    opacity: 1;
-
-    @starting-style {
-        opacity: 0;
+@layer base {
+    :root {
+        color-scheme: light;
+        accent-color: var(--color-accent);
+        caret-color: var(--color-accent);
+        scrollbar-color: var(--color-ink-subtle) var(--color-paper-alt);
+        scrollbar-width: auto;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        transform: translateX(0);
-
-        @starting-style {
-            transform: translateX(100%);
-        }
-    }
-}
-
-/* Centered admin form modal dialog */
-dialog.admin-modal {
-    margin: auto;
-    padding: 0;
-    border: 1px solid rgb(38 37 30 / 0.12);
-    border-radius: 14px;
-    width: min(34rem, calc(100dvw - 2rem));
-    max-width: calc(100dvw - 2rem);
-    max-height: calc(100dvh - 2rem);
-    background: var(--color-paper);
-    color: var(--color-ink);
-    box-shadow: 0 24px 60px rgb(38 37 30 / 0.16);
-    opacity: 0;
-    transition-property: opacity, transform, display, overlay;
-    transition-duration: 0.2s;
-    transition-timing-function: ease-out;
-    transition-behavior: allow-discrete;
-
-    @media (prefers-reduced-motion: no-preference) {
-        transform: scale(0.97);
-    }
-}
-
-dialog.admin-modal[open] {
-    display: flex;
-    flex-direction: column;
-}
-
-dialog.admin-modal[open]:where(:not([data-closing])) {
-    opacity: 1;
-
-    @starting-style {
-        opacity: 0;
+    ::selection {
+        background-color: var(--color-accent);
+        color: #ffffff;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        transform: scale(1);
-
-        @starting-style {
-            transform: scale(0.97);
-        }
-    }
-}
-
-/* Command palette dialog (Cmd/Ctrl+K) */
-dialog.command-dialog {
-    margin: min(14vh, 7rem) auto auto;
-    padding: 0;
-    border: 1px solid rgb(38 37 30 / 0.14);
-    border-radius: 14px;
-    width: min(36rem, calc(100dvw - 2rem));
-    max-width: calc(100dvw - 2rem);
-    max-height: min(32rem, calc(100dvh - 6rem));
-    background: #ffffff;
-    color: var(--color-ink);
-    box-shadow:
-        0 24px 64px rgb(38 37 30 / 0.2),
-        0 2px 8px rgb(38 37 30 / 0.06);
-    opacity: 0;
-    transition-property: opacity, transform, display, overlay;
-    transition-duration: 0.18s;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-    transition-behavior: allow-discrete;
-
-    @media (prefers-reduced-motion: no-preference) {
-        transform: translateY(-8px) scale(0.98);
-    }
-}
-
-dialog.command-dialog[open] {
-    display: flex;
-    flex-direction: column;
-}
-
-dialog.command-dialog[open]:where(:not([data-closing])) {
-    opacity: 1;
-
-    @starting-style {
-        opacity: 0;
+    body {
+        font-family: var(--font-sans);
+        color: var(--color-ink);
+        background-color: var(--color-paper);
+        text-rendering: optimizeLegibility;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-        transform: translateY(0) scale(1);
-
-        @starting-style {
-            transform: translateY(-8px) scale(0.98);
-        }
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        text-wrap: balance;
     }
-}
 
-/* Responsive data tables: keyboard-scrollable wrapper + mobile stacked cards */
-.table-wrapper {
-    overflow-x: auto;
-    max-width: 100%;
-    border-radius: inherit;
-}
+    p {
+        text-wrap: pretty;
+    }
 
-.responsive-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-}
+    a {
+        text-underline-offset: 3px;
+    }
 
-.responsive-table th,
-.responsive-table td {
-    padding: 0.875rem 1rem;
-    vertical-align: middle;
-}
+    textarea {
+        resize: vertical;
+    }
 
-.responsive-table thead {
-    border-bottom: 1px solid rgb(38 37 30 / 0.09);
-    background-color: var(--color-paper-alt);
-}
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 2px;
+    }
 
-.responsive-table tbody tr {
-    border-bottom: 1px solid rgb(38 37 30 / 0.08);
-}
+    :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea):user-invalid,
+    :is(input:not([type='checkbox'], [type='radio'], [type='range']), select, textarea)[aria-invalid='true'] {
+        border-color: var(--color-danger);
+        background-color: var(--color-danger-soft);
+    }
 
-.responsive-table tbody tr:last-child {
-    border-bottom: 0;
-}
+    dialog:modal {
+        overscroll-behavior: contain;
+    }
 
-@media (max-width: 639px) {
-    .responsive-table thead {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        padding: 0;
+    dialog::backdrop {
         overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
+        overscroll-behavior: contain;
+        background-color: rgb(38 37 30 / 0);
+        backdrop-filter: blur(0px);
+        transition-property: background-color, backdrop-filter, display, overlay;
+        transition-duration: 0.2s;
+        transition-timing-function: ease-out;
+        transition-behavior: allow-discrete;
+    }
+
+    dialog[open]:where(:not([data-closing]))::backdrop {
+        background-color: rgb(38 37 30 / 0.36);
+        backdrop-filter: blur(3px);
+
+        @starting-style {
+            background-color: rgb(38 37 30 / 0);
+            backdrop-filter: blur(0px);
+        }
+    }
+}
+
+@layer components {
+    .hero-atmosphere {
+        background-color: #d9cfc1;
+        background-image:
+            radial-gradient(ellipse 85% 65% at 15% 15%, rgb(245 78 0 / 0.24), transparent 58%),
+            radial-gradient(ellipse 75% 70% at 88% 20%, rgb(137 156 138 / 0.34), transparent 60%),
+            radial-gradient(ellipse 90% 60% at 50% 100%, rgb(92 84 68 / 0.42), transparent 64%),
+            linear-gradient(155deg, #ebe6dc 0%, #d8cfc0 48%, #bfb5a3 100%);
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+    }
+
+    :is(dialog.cart-drawer, dialog.admin-modal, dialog.command-dialog) {
+        padding: 0;
+        color: var(--color-ink);
+        opacity: 0;
+        transition-property: opacity, transform, display, overlay;
+        transition-duration: var(--dialog-duration, 0.2s);
+        transition-timing-function: var(--dialog-ease, ease-out);
+        transition-behavior: allow-discrete;
+
+        @media (prefers-reduced-motion: no-preference) {
+            transform: var(--dialog-closed-transform, scale(0.97));
+        }
+    }
+
+    :is(dialog.cart-drawer, dialog.admin-modal, dialog.command-dialog)[open] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    :is(dialog.cart-drawer, dialog.admin-modal, dialog.command-dialog)[open]:where(:not([data-closing])) {
+        opacity: 1;
+
+        @starting-style {
+            opacity: 0;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            transform: none;
+
+            @starting-style {
+                transform: var(--dialog-closed-transform, scale(0.97));
+            }
+        }
+    }
+
+    dialog.cart-drawer {
+        --dialog-duration: 0.24s;
+        --dialog-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --dialog-closed-transform: translateX(100%);
+        inset: 0 0 0 auto;
+        margin: 0;
         border: 0;
+        border-left: 1px solid rgb(38 37 30 / 0.1);
+        width: min(27rem, 100dvw);
+        max-width: 100dvw;
+        height: 100dvh;
+        max-height: 100dvh;
+        background: var(--color-paper);
+    }
+
+    dialog.admin-modal {
+        --dialog-duration: 0.2s;
+        --dialog-ease: ease-out;
+        --dialog-closed-transform: scale(0.97);
+        margin: auto;
+        border: 1px solid rgb(38 37 30 / 0.12);
+        border-radius: 14px;
+        width: min(34rem, calc(100dvw - 2rem));
+        max-width: calc(100dvw - 2rem);
+        max-height: calc(100dvh - 2rem);
+        background: var(--color-paper);
+        box-shadow: 0 24px 60px rgb(38 37 30 / 0.16);
+    }
+
+    dialog.command-dialog {
+        --dialog-duration: 0.18s;
+        --dialog-ease: cubic-bezier(0.22, 1, 0.36, 1);
+        --dialog-closed-transform: translateY(-8px) scale(0.98);
+        margin: min(14vh, 7rem) auto auto;
+        border: 1px solid rgb(38 37 30 / 0.14);
+        border-radius: 14px;
+        width: min(36rem, calc(100dvw - 2rem));
+        max-width: calc(100dvw - 2rem);
+        max-height: min(32rem, calc(100dvh - 6rem));
+        background: #ffffff;
+        box-shadow:
+            0 24px 64px rgb(38 37 30 / 0.2),
+            0 2px 8px rgb(38 37 30 / 0.06);
+    }
+
+    .table-wrapper {
+        overflow-x: auto;
+        max-width: 100%;
+        border-radius: inherit;
+    }
+
+    .responsive-table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+    }
+
+    .responsive-table th,
+    .responsive-table td {
+        padding: 0.875rem 1rem;
+        vertical-align: middle;
+    }
+
+    .responsive-table thead {
+        border-bottom: 1px solid rgb(38 37 30 / 0.09);
+        background-color: var(--color-paper-alt);
     }
 
     .responsive-table tbody tr {
-        display: block;
-        padding: 0.75rem 1rem;
-    }
-
-    .responsive-table tbody th[scope='row'] {
-        display: block;
-        padding: 0 0 0.5rem;
         border-bottom: 1px solid rgb(38 37 30 / 0.08);
-        margin-bottom: 0.375rem;
     }
 
-    .responsive-table tbody td {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 1rem;
-        padding: 0.375rem 0;
-        text-align: right;
+    .responsive-table tbody tr:last-child {
+        border-bottom: 0;
     }
 
-    .responsive-table tbody td::before {
-        content: attr(data-label);
-        font-size: 0.75rem;
-        font-weight: 500;
-        color: var(--color-ink-muted);
-        text-align: left;
+    @media (max-width: 639px) {
+        .responsive-table thead {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            margin: -1px;
+            padding: 0;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .responsive-table tbody tr {
+            display: block;
+            padding: 0.75rem 1rem;
+        }
+
+        .responsive-table tbody th[scope='row'] {
+            display: block;
+            padding: 0 0 0.5rem;
+            border-bottom: 1px solid rgb(38 37 30 / 0.08);
+            margin-bottom: 0.375rem;
+        }
+
+        .responsive-table tbody td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.375rem 0;
+            text-align: right;
+        }
+
+        .responsive-table tbody td::before {
+            content: attr(data-label);
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: var(--color-ink-muted);
+            text-align: left;
+        }
     }
 }

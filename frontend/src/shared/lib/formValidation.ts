@@ -1,35 +1,25 @@
-function isFormField(target: EventTarget | null): target is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
-    return (
-        target instanceof HTMLInputElement ||
-        target instanceof HTMLSelectElement ||
-        target instanceof HTMLTextAreaElement
-    );
-}
-
-function linkError(el: HTMLElement, shown: boolean): void {
-    const errorId = el.dataset.error;
-    if (!errorId) return;
-
-    const ids = (el.getAttribute('aria-describedby') ?? '')
-        .split(/\s+/)
-        .filter((id) => id !== '' && id !== errorId);
-
-    if (shown) {
-        ids.push(errorId);
+function isNativeValidatedField(
+    target: EventTarget | null,
+): target is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement {
+    if (
+        !(target instanceof HTMLInputElement) &&
+        !(target instanceof HTMLSelectElement) &&
+        !(target instanceof HTMLTextAreaElement)
+    ) {
+        return false;
     }
 
-    if (ids.length > 0) {
-        el.setAttribute('aria-describedby', ids.join(' '));
-    } else {
-        el.removeAttribute('aria-describedby');
-    }
+    return !target.form?.noValidate;
 }
 
 function spokenText(node: Element): string {
-    const copy = node.cloneNode(true) as Element;
-    copy.querySelectorAll('[aria-hidden="true"]').forEach((n) => n.remove());
-    copy.querySelectorAll('[role="img"][aria-label]').forEach((n) => {
-        n.replaceWith(`${n.getAttribute('aria-label') ?? ''}: `);
+    const copy = node.cloneNode(true);
+    if (!(copy instanceof Element)) {
+        return '';
+    }
+    copy.querySelectorAll('[aria-hidden="true"]').forEach((el) => el.remove());
+    copy.querySelectorAll('[role="img"][aria-label]').forEach((el) => {
+        el.replaceWith(`${el.getAttribute('aria-label') ?? ''}: `);
     });
     return (copy.textContent ?? '').replace(/\s+/g, ' ').trim();
 }
@@ -45,15 +35,14 @@ export function initFormAriaSync(): () => void {
     document.body.append(announcer);
 
     let announceTimer: ReturnType<typeof setTimeout> | undefined;
+    let resetTimer: ReturnType<typeof setTimeout> | undefined;
     let announcedField: HTMLElement | undefined;
 
     const flagged = new WeakSet<HTMLElement>();
     const announced = new WeakSet<HTMLElement>();
 
     const announceError = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
-        const errorId = el.dataset.error;
-        const error = errorId ? document.getElementById(errorId) : null;
-        const message = error ? spokenText(error) : el.validationMessage;
+        const message = el.validationMessage;
         if (!message) return;
 
         const label = el.labels?.[0] ? `${spokenText(el.labels[0])}: ` : '';
@@ -66,7 +55,7 @@ export function initFormAriaSync(): () => void {
     };
 
     const syncAria = (target: EventTarget | null, shouldAnnounce = false) => {
-        if (!isFormField(target)) return;
+        if (!isNativeValidatedField(target)) return;
         const invalid = target.matches(':user-invalid');
 
         if (invalid) {
@@ -75,14 +64,12 @@ export function initFormAriaSync(): () => void {
                 announced.add(target);
             }
             target.setAttribute('aria-invalid', 'true');
-            linkError(target, true);
             flagged.add(target);
             return;
         }
 
         if (flagged.has(target) || target.getAttribute('aria-invalid') !== 'true') {
             target.setAttribute('aria-invalid', 'false');
-            linkError(target, false);
             flagged.delete(target);
             announced.delete(target);
             if (announcedField === target) {
@@ -96,21 +83,22 @@ export function initFormAriaSync(): () => void {
 
     const onBlur = (event: FocusEvent) => syncAria(event.target, true);
     const onInput = (event: Event) => {
-        if (isFormField(event.target) && event.target.hasAttribute('aria-invalid')) {
+        if (isNativeValidatedField(event.target) && event.target.hasAttribute('aria-invalid')) {
             syncAria(event.target);
         }
     };
     const onChange = (event: Event) => syncAria(event.target, true);
     const onInvalid = (event: Event) => {
-        if (isFormField(event.target)) {
+        if (isNativeValidatedField(event.target)) {
             announced.add(event.target);
             syncAria(event.target);
         }
     };
     const onReset = (event: Event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement)) return;
-        setTimeout(() => {
+        if (!(form instanceof HTMLFormElement) || form.noValidate) return;
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => {
             Array.from(form.elements).forEach((el) => syncAria(el));
         });
     };
@@ -123,6 +111,7 @@ export function initFormAriaSync(): () => void {
 
     return () => {
         clearTimeout(announceTimer);
+        clearTimeout(resetTimer);
         announcer.remove();
         document.removeEventListener('blur', onBlur, true);
         document.removeEventListener('input', onInput);

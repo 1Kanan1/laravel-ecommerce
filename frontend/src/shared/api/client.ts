@@ -12,45 +12,99 @@ export class ApiError extends Error {
     }
 }
 
+export interface ApiRequestOptions extends RequestInit {
+    csrf?: boolean;
+}
+
 function getCookie(name: string): string | null {
+    const prefix = `${name}=`;
     const match = document.cookie
         .split('; ')
-        .find((row) => row.startsWith(`${name}=`));
+        .find((row) => row.startsWith(prefix));
 
-    return match ? decodeURIComponent(match.split('=')[1]) : null;
+    if (!match) return null;
+
+    const rawValue = match.slice(prefix.length);
+    try {
+        return decodeURIComponent(rawValue);
+    } catch {
+        return rawValue;
+    }
 }
 
-export async function ensureCsrfCookie(): Promise<void> {
-    await fetch(`${API_BASE}/sanctum/csrf-cookie`, {
+export async function ensureCsrfCookie(signal?: AbortSignal | null): Promise<void> {
+    const response = await fetch(`${API_BASE}/sanctum/csrf-cookie`, {
         credentials: 'include',
+        signal,
     });
+
+    if (!response.ok) {
+        throw new ApiError('Unable to initialize session security token.', response.status);
+    }
 }
 
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
-    const headers: Record<string, string> = {
-        Accept: 'application/json',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-        ...(options.headers as Record<string, string> | undefined),
-    };
+export function extractErrorMessage(err: unknown, fallback: string): string {
+    if (err instanceof ApiError || err instanceof Error) {
+        return err.message || fallback;
+    }
+    return fallback;
+}
+
+export function isAbortError(err: unknown): boolean {
+    return err instanceof DOMException && err.name === 'AbortError';
+}
+
+export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
+    const { csrf = false, headers: inputHeaders, ...fetchOptions } = options;
+
+    if (csrf) {
+        await ensureCsrfCookie(fetchOptions.signal);
+    }
+
+    const headers = new Headers(inputHeaders);
+    if (!headers.has('Accept')) {
+        headers.set('Accept', 'application/json');
+    }
+    if (fetchOptions.body && !(fetchOptions.body instanceof FormData) && !headers.has('Content-Type')) {
+        headers.set('Content-Type', 'application/json');
+    }
 
     const xsrfToken = getCookie('XSRF-TOKEN');
     if (xsrfToken) {
-        headers['X-XSRF-TOKEN'] = xsrfToken;
+        headers.set('X-XSRF-TOKEN', xsrfToken);
     }
 
     const response = await fetch(`${API_BASE}${path}`, {
         credentials: 'include',
-        ...options,
+        ...fetchOptions,
         headers,
     });
 
-    const data = response.status === 204 ? null : await response.json().catch(() => null);
+    if (response.status === 204) {
+        return null as T;
+    }
+
+    const rawBody = await response.text();
+    let data: unknown = null;
+    if (rawBody.length > 0) {
+        try {
+            data = JSON.parse(rawBody);
+        } catch {
+            if (response.ok) {
+                throw new ApiError('Unexpected response from server.', response.status);
+            }
+        }
+    }
 
     if (!response.ok) {
+        const errorBody =
+            data && typeof data === 'object'
+                ? (data as { message?: string; errors?: Record<string, string[]> })
+                : null;
         throw new ApiError(
-            data?.message ?? `Request failed (${response.status})`,
+            errorBody?.message ?? `Request failed (${response.status})`,
             response.status,
-            data?.errors ?? {},
+            errorBody?.errors ?? {},
         );
     }
 
