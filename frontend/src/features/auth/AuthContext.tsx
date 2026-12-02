@@ -1,6 +1,5 @@
 import {
     createContext,
-    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -50,35 +49,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return () => controller.abort();
     }, []);
 
-    const login = useCallback(async (email: string, password: string): Promise<User> => {
-        const response = await apiRequest<ResourceResponse<User>>('/api/auth/login', {
-            method: 'POST',
-            csrf: true,
-            body: JSON.stringify({ email, password }),
-        });
-        setUser(response.data);
-        return response.data;
-    }, []);
-
-    const register = useCallback(async (payload: RegisterPayload): Promise<User> => {
-        const response = await apiRequest<ResourceResponse<User>>('/api/auth/register', {
-            method: 'POST',
-            csrf: true,
-            body: JSON.stringify(payload),
-        });
-        setUser(response.data);
-        return response.data;
-    }, []);
-
-    const logout = useCallback(async (): Promise<void> => {
-        await apiRequest<null>('/api/auth/logout', { method: 'POST', csrf: true });
-        setUser(null);
-    }, []);
-
-    const value = useMemo(
-        () => ({ user, loading, login, register, logout }),
-        [user, loading, login, register, logout],
+    const actions = useMemo(
+        () => ({
+            async login(email: string, password: string): Promise<User> {
+                const response = await apiRequest<ResourceResponse<User>>('/api/auth/login', {
+                    method: 'POST',
+                    csrf: true,
+                    body: JSON.stringify({ email, password }),
+                });
+                setUser(response.data);
+                return response.data;
+            },
+            async register(payload: RegisterPayload): Promise<User> {
+                const response = await apiRequest<ResourceResponse<User>>('/api/auth/register', {
+                    method: 'POST',
+                    csrf: true,
+                    body: JSON.stringify(payload),
+                });
+                setUser(response.data);
+                return response.data;
+            },
+            async logout(): Promise<void> {
+                await apiRequest<null>('/api/auth/logout', { method: 'POST', csrf: true });
+                setUser(null);
+            },
+        }),
+        [],
     );
+
+    const value = useMemo(() => ({ user, loading, ...actions }), [user, loading, actions]);
 
     return <AuthContext value={value}>{children}</AuthContext>;
 }
