@@ -1,92 +1,36 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useCart } from '@/features/cart/CartContext';
-import { ApiError } from '@/shared/api/client';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { AuthCard } from '@/shared/ui/AuthCard';
 import { FormField } from '@/shared/ui/FormField';
 import { PasswordInput } from '@/shared/ui/PasswordInput';
 import { buttonVariants, inputVariants } from '@/shared/ui/variants';
 import { useAuth } from './AuthContext';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { EMAIL_PATTERN, useAuthSubmit } from './useAuthSubmit';
 
 export function LoginPage() {
     const { login } = useAuth();
-    const { syncGuestCart, checkout, openDrawer } = useCart();
-    const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
-    const wantsCheckout = searchParams.get('next') === 'checkout';
-
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
-    const [submitting, setSubmitting] = useState(false);
-    const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
-    const [generalError, setGeneralError] = useState<string | null>(null);
 
-    function clearFieldError(field: string) {
-        setFieldErrors((prev) => {
-            if (!prev[field]) return prev;
-            const next = { ...prev };
-            delete next[field];
-            return next;
-        });
-    }
-
-    function validateClient(): Record<string, string[]> {
-        const errors: Record<string, string[]> = {};
-        if (!email.trim()) {
-            errors.email = ['Email is required.'];
-        } else if (!EMAIL_PATTERN.test(email.trim())) {
-            errors.email = ['Enter a valid email address.'];
-        }
-        if (!password) {
-            errors.password = ['Password is required.'];
-        }
-        return errors;
-    }
-
-    async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        setGeneralError(null);
-
-        const clientErrors = validateClient();
-        if (Object.keys(clientErrors).length > 0) {
-            setFieldErrors(clientErrors);
-            return;
-        }
-
-        setSubmitting(true);
-        setFieldErrors({});
-
-        try {
-            const user = await login(email.trim(), password);
-            const syncedCart = await syncGuestCart();
-
-            if (wantsCheckout && syncedCart && syncedCart.items.length > 0) {
-                try {
-                    const order = await checkout();
-                    navigate(`/orders/${order.id}`);
-                    return;
-                } catch {
-                    navigate('/');
-                    openDrawer();
-                    return;
+    const { wantsCheckout, submitting, fieldErrors, generalError, clearFieldError, handleSubmit } =
+        useAuthSubmit({
+            fallbackError: 'Unable to sign in right now.',
+            validate: () => {
+                const errors: Record<string, string[]> = {};
+                if (!email.trim()) {
+                    errors.email = ['Email is required.'];
+                } else if (!EMAIL_PATTERN.test(email.trim())) {
+                    errors.email = ['Enter a valid email address.'];
                 }
-            }
-
-            navigate(user.role === 'admin' ? '/admin' : '/');
-        } catch (err) {
-            if (err instanceof ApiError) {
-                setFieldErrors(err.errors);
-                if (Object.keys(err.errors).length === 0) setGeneralError(err.message);
-            } else {
-                setGeneralError('Unable to sign in right now.');
-            }
-        } finally {
-            setSubmitting(false);
-        }
-    }
+                if (!password) {
+                    errors.password = ['Password is required.'];
+                }
+                return errors;
+            },
+            authenticate: () => login(email.trim(), password),
+            defaultRoute: (user) => (user.role === 'admin' ? '/admin' : '/'),
+        });
 
     return (
         <AuthCard
@@ -137,7 +81,7 @@ export function LoginPage() {
                         spellCheck={false}
                         enterKeyHint="next"
                         required
-                        aria-invalid={fieldErrors.email?.[0] ? 'true' : 'false'}
+                        aria-invalid={Boolean(fieldErrors.email?.[0])}
                         aria-describedby={fieldErrors.email?.[0] ? 'login-email-error' : undefined}
                         value={email}
                         onChange={(event) => {

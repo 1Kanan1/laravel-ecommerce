@@ -8,19 +8,33 @@ export interface GuestCartEntry {
     quantity: number;
 }
 
+function isValidGuestEntry(item: unknown): item is GuestCartEntry {
+    if (typeof item !== 'object' || item === null) return false;
+    const candidate = item as Partial<GuestCartEntry>;
+    const product = candidate.product as Partial<Product> | undefined;
+
+    return (
+        typeof candidate.quantity === 'number' &&
+        Number.isInteger(candidate.quantity) &&
+        candidate.quantity > 0 &&
+        typeof product === 'object' &&
+        product !== null &&
+        typeof product.id === 'number' &&
+        typeof product.name === 'string' &&
+        typeof product.slug === 'string' &&
+        typeof product.url_slug === 'string' &&
+        typeof product.price_cents === 'number' &&
+        typeof product.stock_quantity === 'number'
+    );
+}
+
 export function loadGuestEntries(): GuestCartEntry[] {
     try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
         if (!raw) return [];
         const parsed: unknown = JSON.parse(raw);
         if (!Array.isArray(parsed)) return [];
-        return parsed.filter(
-            (item): item is GuestCartEntry =>
-                typeof item === 'object' &&
-                item !== null &&
-                typeof (item as GuestCartEntry).quantity === 'number' &&
-                typeof (item as GuestCartEntry).product?.id === 'number',
-        );
+        return parsed.filter(isValidGuestEntry);
     } catch {
         return [];
     }
@@ -34,7 +48,7 @@ export function saveGuestEntries(entries: GuestCartEntry[]): void {
             window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
         }
     } catch {
-        // Ignore storage quota errors in private browsing modes.
+        return;
     }
 }
 
@@ -42,7 +56,7 @@ export function clearGuestEntries(): void {
     try {
         window.localStorage.removeItem(STORAGE_KEY);
     } catch {
-        // Ignore storage errors.
+        return;
     }
 }
 
@@ -67,6 +81,10 @@ export function addGuestEntry(
     product: Product,
     quantity: number,
 ): GuestCartEntry[] {
+    if (!Number.isInteger(quantity) || quantity < 1) {
+        throw new ApiError('Quantity must be at least 1.', 422);
+    }
+
     const existing = entries.find((entry) => entry.product.id === product.id);
     const nextQty = (existing?.quantity ?? 0) + quantity;
 

@@ -1,8 +1,8 @@
 import { motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
-import { ApiError } from '@/shared/api/client';
+import { extractErrorMessage } from '@/shared/api/client';
 import { formatMoney } from '@/shared/lib/format';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -13,15 +13,23 @@ import { CartItemRow } from './CartItemRow';
 
 export function CartDrawer() {
     const { user } = useAuth();
-    const { cart, drawerOpen, busy, closeDrawer, updateItem, removeItem, checkout } = useCart();
+    const {
+        cart,
+        drawerOpen,
+        busy,
+        checkingOut,
+        closeDrawer,
+        updateItem,
+        removeItem,
+        checkout,
+    } = useCart();
     const navigate = useNavigate();
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (drawerOpen) {
-            setError(null);
-        }
-    }, [drawerOpen]);
+    function handleClose() {
+        setError(null);
+        closeDrawer();
+    }
 
     async function handleQuantity(itemId: number, nextQuantity: number) {
         setError(null);
@@ -32,14 +40,14 @@ export function CartDrawer() {
                 await updateItem(itemId, nextQuantity);
             }
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not update cart item.');
+            setError(extractErrorMessage(err, 'Could not update cart item.'));
         }
     }
 
     async function handleCheckout() {
         setError(null);
         if (!user) {
-            closeDrawer();
+            handleClose();
             navigate('/login?next=checkout');
             return;
         }
@@ -47,14 +55,14 @@ export function CartDrawer() {
             const order = await checkout();
             navigate(`/orders/${order.id}`);
         } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Checkout failed. Please try again.');
+            setError(extractErrorMessage(err, 'Checkout failed. Please try again.'));
         }
     }
 
     const items = cart?.items ?? [];
 
     return (
-        <ModalDialog open={drawerOpen} variant="drawer" lightDismiss onClose={closeDrawer}>
+        <ModalDialog open={drawerOpen} variant="drawer" lightDismiss onClose={handleClose}>
             <ModalDialog.Header
                 closeLabel="Close cart"
                 autoFocusClose
@@ -82,7 +90,7 @@ export function CartDrawer() {
                         action={
                             <button
                                 type="button"
-                                onClick={closeDrawer}
+                                onClick={handleClose}
                                 className={buttonVariants({ variant: 'primary', size: 'sm' })}
                             >
                                 Continue shopping
@@ -96,7 +104,7 @@ export function CartDrawer() {
                                 key={item.id}
                                 item={item}
                                 busy={busy}
-                                onNavigate={closeDrawer}
+                                onNavigate={handleClose}
                                 onChangeQuantity={(id, qty) => void handleQuantity(id, qty)}
                             />
                         ))}
@@ -129,7 +137,7 @@ export function CartDrawer() {
                             class: 'mt-4',
                         })}
                     >
-                        {busy
+                        {checkingOut
                             ? 'Placing order…'
                             : user
                               ? `Place order · ${formatMoney(cart.subtotal_cents)}`

@@ -3,12 +3,13 @@ import {
     useCallback,
     useContext,
     useEffect,
+    useMemo,
     useRef,
     useState,
     type ReactNode,
 } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
-import { apiRequest, ensureCsrfCookie } from '@/shared/api/client';
+import { apiRequest, ensureCsrfCookie, isAbortError } from '@/shared/api/client';
 import type { Cart, Order, Product, ResourceResponse } from '@/shared/types/api';
 import {
     addGuestEntry,
@@ -17,16 +18,16 @@ import {
     saveGuestEntries,
     toGuestCart,
     updateGuestEntry,
+    type GuestCartEntry,
 } from './guestCart';
 
 interface CartContextValue {
     cart: Cart | null;
-    loading: boolean;
     drawerOpen: boolean;
     busy: boolean;
+    checkingOut: boolean;
     openDrawer: () => void;
     closeDrawer: () => void;
-    refreshCart: () => Promise<void>;
     syncGuestCart: () => Promise<Cart | null>;
     addItem: (product: Product, quantity?: number) => Promise<void>;
     updateItem: (cartItemId: number, quantity: number) => Promise<void>;
@@ -39,63 +40,71 @@ const CartContext = createContext<CartContextValue | null>(null);
 export function CartProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
     const [cart, setCart] = useState<Cart | null>(() => toGuestCart(loadGuestEntries()));
-    const [loading, setLoading] = useState(false);
     const [drawerOpen, setDrawerOpen] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const syncingRef = useRef(false);
+    const [mutating, setMutating] = useState(false);
+    const [checkingOut, setCheckingOut] = useState(false);
 
-    const refreshCart = useCallback(async () => {
-        if (!user) {
-            setCart(toGuestCart(loadGuestEntries()));
-            return;
-        }
-        setLoading(true);
-        try {
-            const response = await apiRequest<ResourceResponse<Cart>>('/api/cart');
-            setCart(response.data);
-        } finally {
-            setLoading(false);
-        }
-    }, [user]);
+    const userRef = useRef(user);
+    userRef.current = user;
 
-    const syncGuestCart = useCallback(async (): Promise<Cart | null> => {
-        const guestEntries = loadGuestEntries();
-        if (guestEntries.length === 0 || syncingRef.current) {
-            const response = await apiRequest<ResourceResponse<Cart>>('/api/cart');
-            setCart(response.data);
-            return response.data;
+    const syncPromiseRef = useRef<Promise<Cart | null> | null>(null);
+
+    const applyGuestUpdate = useCallback((nextEntries: GuestCartEntry[], openAfter = false) => {
+        saveGuestEntries(nextEntries);
+        setCart(toGuestCart(nextEntries));
+        if (openAfter) {
+            setDrawerOpen(true);
+        }
+    }, []);
+
+    const syncGuestCart = useCallback((): Promise<Cart | null> => {
+        if (syncPromiseRef.current) {
+            return syncPromiseRef.current;
         }
 
-        syncingRef.current = true;
-        setBusy(true);
-        try {
-            await ensureCsrfCookie();
-            let latestCart: Cart | null = null;
-            for (const entry of guestEntries) {
-                try {
-                    const response = await apiRequest<ResourceResponse<Cart>>('/api/cart/items', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            product_id: entry.product.id,
-                            quantity: entry.quantity,
-                        }),
-                    });
-                    latestCart = response.data;
-                } catch {
-                    // Skip items that became unavailable or exceeded stock; remaining items still merge.
-                }
-            }
-            clearGuestEntries();
-            if (!latestCart) {
+        const task = (async (): Promise<Cart | null> => {
+            const guestEntries = loadGuestEntries();
+            if (guestEntries.length === 0) {
                 const response = await apiRequest<ResourceResponse<Cart>>('/api/cart');
-                latestCart = response.data;
+                setCart(response.data);
+                return response.data;
             }
-            setCart(latestCart);
-            return latestCart;
-        } finally {
-            syncingRef.current = false;
-            setBusy(false);
-        }
+
+            setMutating(true);
+            try {
+                await ensureCsrfCookie();
+                let latestCart: Cart | null = null;
+                for (const entry of guestEntries) {
+                    try {
+                        const response = await apiRequest<ResourceResponse<Cart>>('/api/cart/items', {
+                            method: 'POST',
+                            body: JSON.stringify({
+                                product_id: entry.product.id,
+                                quantity: entry.quantity,
+                            }),
+                        });
+                        latestCart = response.data;
+                    } catch {
+                        continue;
+                    }
+                }
+                clearGuestEntries();
+                if (!latestCart) {
+                    const response = await apiRequest<ResourceResponse<Cart>>('/api/cart');
+                    latestCart = response.data;
+                }
+                setCart(latestCart);
+                return latestCart;
+            } finally {
+                setMutating(false);
+            }
+        })();
+
+        syncPromiseRef.current = task.finally(() => {
+            syncPromiseRef.current = null;
+        });
+
+        return syncPromiseRef.current;
     }, []);
 
     useEffect(() => {
@@ -104,128 +113,144 @@ export function CartProvider({ children }: { children: ReactNode }) {
             return;
         }
 
+        const controller = new AbortController();
+
         if (loadGuestEntries().length > 0) {
-            void syncGuestCart();
-        } else {
-            void refreshCart();
+            syncGuestCart().catch(() => {});
+            return () => controller.abort();
         }
-    }, [user, refreshCart, syncGuestCart]);
+
+        apiRequest<ResourceResponse<Cart>>('/api/cart', { signal: controller.signal })
+            .then((response) => setCart(response.data))
+            .catch((err) => {
+                if (!isAbortError(err)) {
+                    setCart(null);
+                }
+            });
+
+        return () => controller.abort();
+    }, [user, syncGuestCart]);
 
     const openDrawer = useCallback(() => setDrawerOpen(true), []);
     const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
+    const runServerMutation = useCallback(async <T,>(action: () => Promise<T>): Promise<T> => {
+        setMutating(true);
+        try {
+            return await action();
+        } finally {
+            setMutating(false);
+        }
+    }, []);
+
     const addItem = useCallback(
         async (product: Product, quantity = 1) => {
-            if (!user) {
-                const next = addGuestEntry(loadGuestEntries(), product, quantity);
-                saveGuestEntries(next);
-                setCart(toGuestCart(next));
-                setDrawerOpen(true);
+            if (!userRef.current) {
+                applyGuestUpdate(addGuestEntry(loadGuestEntries(), product, quantity), true);
                 return;
             }
 
-            setBusy(true);
-            try {
-                await ensureCsrfCookie();
+            await runServerMutation(async () => {
                 const response = await apiRequest<ResourceResponse<Cart>>('/api/cart/items', {
                     method: 'POST',
+                    csrf: true,
                     body: JSON.stringify({ product_id: product.id, quantity }),
                 });
                 setCart(response.data);
                 setDrawerOpen(true);
-            } finally {
-                setBusy(false);
-            }
+            });
         },
-        [user],
+        [applyGuestUpdate, runServerMutation],
     );
 
     const updateItem = useCallback(
         async (cartItemId: number, quantity: number) => {
-            if (!user) {
-                const next = updateGuestEntry(loadGuestEntries(), cartItemId, quantity);
-                saveGuestEntries(next);
-                setCart(toGuestCart(next));
+            if (!userRef.current) {
+                applyGuestUpdate(updateGuestEntry(loadGuestEntries(), cartItemId, quantity));
                 return;
             }
 
-            setBusy(true);
-            try {
-                await ensureCsrfCookie();
+            await runServerMutation(async () => {
                 const response = await apiRequest<ResourceResponse<Cart>>(
                     `/api/cart/items/${cartItemId}`,
                     {
                         method: 'PATCH',
+                        csrf: true,
                         body: JSON.stringify({ quantity }),
                     },
                 );
                 setCart(response.data);
-            } finally {
-                setBusy(false);
-            }
+            });
         },
-        [user],
+        [applyGuestUpdate, runServerMutation],
     );
 
     const removeItem = useCallback(
         async (cartItemId: number) => {
-            if (!user) {
-                const next = updateGuestEntry(loadGuestEntries(), cartItemId, 0);
-                saveGuestEntries(next);
-                setCart(toGuestCart(next));
+            if (!userRef.current) {
+                applyGuestUpdate(updateGuestEntry(loadGuestEntries(), cartItemId, 0));
                 return;
             }
 
-            setBusy(true);
-            try {
-                await ensureCsrfCookie();
+            await runServerMutation(async () => {
                 const response = await apiRequest<ResourceResponse<Cart>>(
                     `/api/cart/items/${cartItemId}`,
-                    { method: 'DELETE' },
+                    { method: 'DELETE', csrf: true },
                 );
                 setCart(response.data);
-            } finally {
-                setBusy(false);
-            }
+            });
         },
-        [user],
+        [applyGuestUpdate, runServerMutation],
     );
 
     const checkout = useCallback(async (): Promise<Order> => {
-        setBusy(true);
+        setCheckingOut(true);
         try {
-            await ensureCsrfCookie();
             const response = await apiRequest<ResourceResponse<Order>>('/api/orders', {
                 method: 'POST',
+                csrf: true,
             });
             setDrawerOpen(false);
-            await refreshCart();
+            const nextCart = await apiRequest<ResourceResponse<Cart>>('/api/cart');
+            setCart(nextCart.data);
             return response.data;
         } finally {
-            setBusy(false);
+            setCheckingOut(false);
         }
-    }, [refreshCart]);
+    }, []);
 
-    return (
-        <CartContext.Provider
-            value={{
-                cart,
-                loading,
-                drawerOpen,
-                busy,
-                openDrawer,
-                closeDrawer,
-                refreshCart,
-                syncGuestCart,
-                addItem,
-                updateItem,
-                removeItem,
-                checkout,
-            }}
-        >
-            {children}
-        </CartContext.Provider>
+    const busy = mutating || checkingOut;
+
+    const value = useMemo(
+        () => ({
+            cart,
+            drawerOpen,
+            busy,
+            checkingOut,
+            openDrawer,
+            closeDrawer,
+            syncGuestCart,
+            addItem,
+            updateItem,
+            removeItem,
+            checkout,
+        }),
+        [
+            cart,
+            drawerOpen,
+            busy,
+            checkingOut,
+            openDrawer,
+            closeDrawer,
+            syncGuestCart,
+            addItem,
+            updateItem,
+            removeItem,
+            checkout,
+        ],
     );
+
+    return <CartContext value={value}>{children}</CartContext>;
 }
 
 export function useCart(): CartContextValue {
