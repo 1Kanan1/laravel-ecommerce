@@ -1,0 +1,5 @@
+# Local-only host port binding. Keep out of docker-compose.yml so Dokploy's Traefik owns ports 80/443.
+services:
+  nginx:
+    ports:
+      - "${HTTP_PORT:-80}:80"
