@@ -1,9 +1,10 @@
 import { motion } from 'motion/react';
 import { PlusIcon } from '@/shared/ui/Icons';
 import { buttonVariants } from '@/shared/ui/variants';
+import type { AdminTab } from './AdminTabs';
 
 interface AdminHeaderProps {
-    tab: 'products' | 'categories';
+    tab: AdminTab;
     onCreate: () => void;
 }
 

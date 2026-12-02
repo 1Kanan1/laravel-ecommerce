@@ -21,20 +21,25 @@ interface ProductFormFieldsProps {
 }
 
 export function ProductFormFields({ form, categories, errors, onChange }: ProductFormFieldsProps) {
-    const a11y = (field: string, errorId: string) => ({
-        'aria-invalid': (errors[field]?.[0] ? 'true' : 'false') as 'true' | 'false',
+    const fieldA11y = (field: string, errorId: string) => ({
+        'aria-invalid': Boolean(errors[field]?.[0]),
         'aria-describedby': errors[field]?.[0] ? errorId : undefined,
     });
 
     return (
         <>
-            <FormField label="Title" htmlFor="prod-name" error={errors.name?.[0]} errorId="prod-name-error">
+            <FormField
+                label="Title"
+                htmlFor="prod-name"
+                error={errors.name?.[0]}
+                errorId="prod-name-error"
+            >
                 <input
                     id="prod-name"
                     type="text"
                     required
-                    autoFocus
-                    {...a11y('name', 'prod-name-error')}
+                    data-autofocus=""
+                    {...fieldA11y('name', 'prod-name-error')}
                     value={form.name}
                     onChange={(e) => onChange('name', e.target.value)}
                     className={inputVariants({ size: 'sm' })}
@@ -42,15 +47,23 @@ export function ProductFormFields({ form, categories, errors, onChange }: Produc
             </FormField>
 
             <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Category" htmlFor="prod-category" error={errors.category_id?.[0]} errorId="prod-category-error">
+                <FormField
+                    label="Category"
+                    htmlFor="prod-category"
+                    error={errors.category_id?.[0]}
+                    errorId="prod-category-error"
+                >
                     <select
                         id="prod-category"
                         required
-                        {...a11y('category_id', 'prod-category-error')}
+                        {...fieldA11y('category_id', 'prod-category-error')}
                         value={form.categoryId}
                         onChange={(e) => onChange('categoryId', e.target.value)}
                         className={inputVariants({ size: 'sm' })}
                     >
+                        <option value="" disabled>
+                            Select a category…
+                        </option>
                         {categories.map((cat) => (
                             <option key={cat.id} value={cat.id}>
                                 {cat.name}
@@ -59,12 +72,17 @@ export function ProductFormFields({ form, categories, errors, onChange }: Produc
                     </select>
                 </FormField>
 
-                <FormField label="Slug (optional)" htmlFor="prod-slug" error={errors.slug?.[0]} errorId="prod-slug-error">
+                <FormField
+                    label="Slug (optional)"
+                    htmlFor="prod-slug"
+                    error={errors.slug?.[0]}
+                    errorId="prod-slug-error"
+                >
                     <input
                         id="prod-slug"
                         type="text"
                         placeholder="auto-generated"
-                        {...a11y('slug', 'prod-slug-error')}
+                        {...fieldA11y('slug', 'prod-slug-error')}
                         value={form.slug}
                         onChange={(e) => onChange('slug', e.target.value)}
                         className={inputVariants({ size: 'sm' })}
@@ -73,28 +91,38 @@ export function ProductFormFields({ form, categories, errors, onChange }: Produc
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Price (USD)" htmlFor="prod-price" error={errors.price_cents?.[0]} errorId="prod-price-error">
+                <FormField
+                    label="Price (USD)"
+                    htmlFor="prod-price"
+                    error={errors.price_cents?.[0]}
+                    errorId="prod-price-error"
+                >
                     <input
                         id="prod-price"
                         type="number"
                         step="0.01"
                         min="0"
                         required
-                        {...a11y('price_cents', 'prod-price-error')}
+                        {...fieldA11y('price_cents', 'prod-price-error')}
                         value={form.priceDollars}
                         onChange={(e) => onChange('priceDollars', e.target.value)}
                         className={inputVariants({ size: 'sm', mono: true })}
                     />
                 </FormField>
 
-                <FormField label="Stock quantity" htmlFor="prod-stock" error={errors.stock_quantity?.[0]} errorId="prod-stock-error">
+                <FormField
+                    label="Stock quantity"
+                    htmlFor="prod-stock"
+                    error={errors.stock_quantity?.[0]}
+                    errorId="prod-stock-error"
+                >
                     <input
                         id="prod-stock"
                         type="number"
                         min="0"
                         step="1"
                         required
-                        {...a11y('stock_quantity', 'prod-stock-error')}
+                        {...fieldA11y('stock_quantity', 'prod-stock-error')}
                         value={form.stockQuantity}
                         onChange={(e) => onChange('stockQuantity', e.target.value)}
                         className={inputVariants({ size: 'sm', mono: true })}
@@ -102,22 +130,33 @@ export function ProductFormFields({ form, categories, errors, onChange }: Produc
                 </FormField>
             </div>
 
-            <FormField label="Image URL (optional)" htmlFor="prod-image" error={errors.image_url?.[0]} errorId="prod-image-error">
+            <FormField
+                label="Image URL (optional)"
+                htmlFor="prod-image"
+                error={errors.image_url?.[0]}
+                errorId="prod-image-error"
+            >
                 <input
                     id="prod-image"
                     type="url"
                     placeholder="https://…"
-                    {...a11y('image_url', 'prod-image-error')}
+                    {...fieldA11y('image_url', 'prod-image-error')}
                     value={form.imageUrl}
                     onChange={(e) => onChange('imageUrl', e.target.value)}
                     className={inputVariants({ size: 'sm' })}
                 />
             </FormField>
 
-            <FormField label="Description" htmlFor="prod-desc">
+            <FormField
+                label="Description"
+                htmlFor="prod-desc"
+                error={errors.description?.[0]}
+                errorId="prod-desc-error"
+            >
                 <textarea
                     id="prod-desc"
                     rows={3}
+                    {...fieldA11y('description', 'prod-desc-error')}
                     value={form.description}
                     onChange={(e) => onChange('description', e.target.value)}
                     className={inputVariants({ size: 'sm' })}

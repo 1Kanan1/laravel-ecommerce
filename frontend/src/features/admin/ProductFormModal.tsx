@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { Category, Product } from '@/shared/types/api';
 import { ModalDialog } from '@/shared/ui/ModalDialog';
 import { buttonVariants } from '@/shared/ui/variants';
@@ -17,6 +17,7 @@ export interface ProductPayload {
 
 interface ProductFormModalProps {
     open: boolean;
+    sessionKey: number;
     product: Product | null;
     categories: Category[];
     saving: boolean;
@@ -51,22 +52,15 @@ function initialFormState(product: Product | null, categories: Category[]): Prod
     };
 }
 
-export function ProductFormModal({
-    open,
+function ProductFormBody({
     product,
     categories,
     saving,
     errors,
     onClose,
     onSubmit,
-}: ProductFormModalProps) {
+}: Omit<ProductFormModalProps, 'open' | 'sessionKey'>) {
     const [form, setForm] = useState<ProductFormState>(() => initialFormState(product, categories));
-
-    useEffect(() => {
-        if (open) {
-            setForm(initialFormState(product, categories));
-        }
-    }, [open, product, categories]);
 
     function updateField<K extends keyof ProductFormState>(key: K, value: ProductFormState[K]) {
         setForm((prev) => ({ ...prev, [key]: value }));
@@ -90,42 +84,64 @@ export function ProductFormModal({
     }
 
     return (
+        <form
+            onSubmit={(event) => void handleSubmit(event)}
+            className="flex min-h-0 flex-1 flex-col"
+        >
+            <ModalDialog.Body className="space-y-4">
+                <ProductFormFields
+                    form={form}
+                    categories={categories}
+                    errors={errors}
+                    onChange={updateField}
+                />
+            </ModalDialog.Body>
+
+            <ModalDialog.Footer className="flex justify-end gap-2">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                >
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    disabled={saving}
+                    className={buttonVariants({ variant: 'primary', size: 'sm' })}
+                >
+                    {saving ? 'Saving…' : 'Save product'}
+                </button>
+            </ModalDialog.Footer>
+        </form>
+    );
+}
+
+export function ProductFormModal({
+    open,
+    sessionKey,
+    product,
+    categories,
+    saving,
+    errors,
+    onClose,
+    onSubmit,
+}: ProductFormModalProps) {
+    return (
         <ModalDialog open={open} onClose={onClose}>
             <ModalDialog.Header
                 title={product ? 'Edit product' : 'Add product'}
                 closeLabel="Close product dialog"
             />
-
-            <form
-                onSubmit={(event) => void handleSubmit(event)}
-                className="flex min-h-0 flex-1 flex-col"
-            >
-                <ModalDialog.Body className="space-y-4">
-                    <ProductFormFields
-                        form={form}
-                        categories={categories}
-                        errors={errors}
-                        onChange={updateField}
-                    />
-                </ModalDialog.Body>
-
-                <ModalDialog.Footer className="flex justify-end gap-2">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        type="submit"
-                        disabled={saving}
-                        className={buttonVariants({ variant: 'primary', size: 'sm' })}
-                    >
-                        {saving ? 'Saving…' : 'Save product'}
-                    </button>
-                </ModalDialog.Footer>
-            </form>
+            <ProductFormBody
+                key={sessionKey}
+                product={product}
+                categories={categories}
+                saving={saving}
+                errors={errors}
+                onClose={onClose}
+                onSubmit={onSubmit}
+            />
         </ModalDialog>
     );
 }
