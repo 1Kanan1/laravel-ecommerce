@@ -8,6 +8,16 @@ interface FormFieldProps {
     children: ReactNode;
 }
 
+export function fieldA11yProps(htmlFor: string, error?: string, hint?: string) {
+    const describedBy = [hint && `${htmlFor}-hint`, error && `${htmlFor}-error`]
+        .filter(Boolean)
+        .join(' ');
+    return {
+        'aria-invalid': Boolean(error),
+        'aria-describedby': describedBy || undefined,
+    };
+}
+
 export function FormField({ label, htmlFor, hint, error, children }: FormFieldProps) {
     return (
         <div>

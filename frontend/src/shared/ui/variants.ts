@@ -49,7 +49,6 @@ export const badgeVariants = tv({
             moss: 'bg-moss-soft text-moss',
             danger: 'bg-danger-soft text-danger',
             neutral: 'bg-paper-alt text-ink-muted',
-            dark: 'bg-ink text-paper',
         },
         tabular: {
             true: 'tabular-nums',

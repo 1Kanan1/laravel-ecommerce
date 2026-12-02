@@ -12,7 +12,7 @@ export class ApiError extends Error {
     }
 }
 
-export interface ApiRequestOptions extends RequestInit {
+interface ApiRequestOptions extends RequestInit {
     csrf?: boolean;
 }
 

@@ -1,8 +1,6 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Route, Routes } from 'react-router';
-import { NotFoundPage } from '@/app/layout/NotFoundPage';
-import { StoreFooter } from '@/app/layout/StoreFooter';
+import { Link, Route, Routes } from 'react-router';
 import { StoreHeader } from '@/app/layout/StoreHeader';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { AuthProvider } from '@/features/auth/AuthContext';
@@ -16,9 +14,9 @@ import { AboutPage, ContactPage, PricingPage } from '@/features/info/InfoPages';
 import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
 import { OrdersPage } from '@/features/orders/OrdersPage';
 import { CommandPalette } from '@/features/search/CommandPalette';
-import { apiRequest, isAbortError } from '@/shared/api/client';
-import { initFormAriaSync } from '@/shared/lib/formValidation';
+import { apiRequest } from '@/shared/api/client';
 import type { Category, ResourceResponse } from '@/shared/types/api';
+import { buttonVariants } from '@/shared/ui/variants';
 
 async function fetchCategories(signal?: AbortSignal): Promise<Category[] | null> {
     try {
@@ -26,8 +24,7 @@ async function fetchCategories(signal?: AbortSignal): Promise<Category[] | null>
             signal,
         });
         return response.data;
-    } catch (err) {
-        if (!isAbortError(err)) return null;
+    } catch {
         return null;
     }
 }
@@ -43,8 +40,6 @@ function StoreShell() {
         });
         return () => controller.abort();
     }, []);
-
-    useEffect(() => initFormAriaSync(), []);
 
     useEffect(() => {
         function handleShortcut(event: KeyboardEvent) {
@@ -66,7 +61,7 @@ function StoreShell() {
         <div className="flex min-h-screen flex-col bg-paper text-ink">
             <a
                 href="#main-content"
-                className="visually-hidden fixed top-2 left-2 z-50 rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-paper"
+                className="sr-only focus:not-sr-only fixed top-2 left-2 z-50 rounded-full bg-ink px-3.5 py-2 text-xs font-medium text-paper"
             >
                 Skip to main content
             </a>
@@ -101,11 +96,36 @@ function StoreShell() {
                             />
                         }
                     />
-                    <Route path="*" element={<NotFoundPage />} />
+                    <Route
+                        path="*"
+                        element={
+                            <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
+                                <h1 className="text-3xl font-normal tracking-[-0.03em] text-ink">
+                                    Page not found
+                                </h1>
+                                <Link
+                                    to="/"
+                                    className={buttonVariants({ variant: 'primary', class: 'mt-6' })}
+                                >
+                                    Return to store
+                                </Link>
+                            </div>
+                        }
+                    />
                 </Routes>
             </main>
 
-            <StoreFooter />
+            <footer className="border-t border-ink/10 bg-paper-alt px-4 py-8 text-xs text-ink-muted sm:px-6">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
+                    <span className="inline-flex items-center gap-2 font-medium tracking-[-0.02em] text-ink">
+                        <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                        Northloom
+                    </span>
+                    <span className="font-mono text-[11px]">
+                        Laravel 13 JSON API · React 19 · Motion
+                    </span>
+                </div>
+            </footer>
 
             <CartDrawer />
             <CommandPalette

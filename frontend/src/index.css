@@ -13,7 +13,6 @@
     --color-line: #e4e2da;
     --color-accent: #f54e00;
     --color-accent-hover: #d94400;
-    --color-accent-soft: #fff1ea;
     --color-moss: #2f6846;
     --color-moss-soft: #ecf4ef;
     --color-danger: #b42318;
@@ -88,7 +87,7 @@
         transition-behavior: allow-discrete;
     }
 
-    dialog[open]:where(:not([data-closing]))::backdrop {
+    dialog[open]::backdrop {
         background-color: rgb(38 37 30 / 0.36);
         backdrop-filter: blur(3px);
 
@@ -109,18 +108,6 @@
             linear-gradient(155deg, #ebe6dc 0%, #d8cfc0 48%, #bfb5a3 100%);
     }
 
-    .visually-hidden:where(:not(:focus-within, :active)) {
-        position: absolute !important;
-        clip-path: inset(50%) !important;
-        overflow: hidden !important;
-        width: 1px !important;
-        height: 1px !important;
-        margin: -1px !important;
-        padding: 0 !important;
-        border: 0 !important;
-        white-space: nowrap !important;
-    }
-
     :is(dialog.cart-drawer, dialog.admin-modal, dialog.command-dialog) {
         padding: 0;
         color: var(--color-ink);
@@ -138,9 +125,6 @@
     :is(dialog.cart-drawer, dialog.admin-modal, dialog.command-dialog)[open] {
         display: flex;
         flex-direction: column;
-    }
-
-    :is(dialog.cart-drawer, dialog.admin-modal, dialog.command-dialog)[open]:where(:not([data-closing])) {
         opacity: 1;
 
         @starting-style {

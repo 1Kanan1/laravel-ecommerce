@@ -4,10 +4,8 @@ import {
     useEffect,
     useId,
     useRef,
-    type PointerEvent,
     type ReactNode,
 } from 'react';
-import { closeTopLayer } from '@/shared/lib/topLayer';
 import { CloseIcon } from './Icons';
 
 interface ModalDialogContextValue {
@@ -52,7 +50,7 @@ function ModalDialogRoot({
     children,
 }: ModalDialogProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
-    const pressedOutsideRef = useRef(false);
+    const backdropDownRef = useRef(false);
     const isOpenRef = useRef(open);
     const titleId = useId();
 
@@ -63,26 +61,12 @@ function ModalDialogRoot({
         if (!dialog) return;
 
         if (open && !dialog.open) {
-            dialog.removeAttribute('data-closing');
             dialog.showModal();
-            const focusTarget = dialog.querySelector<HTMLElement>('[data-autofocus]');
-            focusTarget?.focus();
+            dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
         } else if (!open && dialog.open) {
-            void closeTopLayer(dialog);
+            dialog.close();
         }
     }, [open]);
-
-    function isOutside(event: PointerEvent<HTMLDialogElement>): boolean {
-        const dialog = dialogRef.current;
-        if (!dialog) return false;
-        const rect = dialog.getBoundingClientRect();
-        return (
-            event.clientX < rect.left ||
-            event.clientX > rect.right ||
-            event.clientY < rect.top ||
-            event.clientY > rect.bottom
-        );
-    }
 
     const useLightDismissFallback = lightDismiss && !SUPPORTS_NATIVE_CLOSED_BY;
 
@@ -102,24 +86,22 @@ function ModalDialogRoot({
                 }}
                 onClose={(event) => {
                     event.currentTarget.returnValue = '';
-                    if (isOpenRef.current) {
-                        onClose();
-                    }
+                    if (isOpenRef.current) onClose();
                 }}
                 onPointerDown={
                     useLightDismissFallback
                         ? (event) => {
-                              pressedOutsideRef.current = isOutside(event);
+                              backdropDownRef.current = event.target === event.currentTarget;
                           }
                         : undefined
                 }
-                onPointerUp={
+                onClick={
                     useLightDismissFallback
                         ? (event) => {
-                              if (pressedOutsideRef.current && isOutside(event)) {
+                              if (backdropDownRef.current && event.target === event.currentTarget) {
                                   onClose();
                               }
-                              pressedOutsideRef.current = false;
+                              backdropDownRef.current = false;
                           }
                         : undefined
                 }

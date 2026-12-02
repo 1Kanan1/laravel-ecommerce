@@ -1,4 +1,4 @@
-export type UserRole = 'user' | 'admin';
+type UserRole = 'user' | 'admin';
 
 export interface User {
     id: number;
@@ -43,7 +43,7 @@ export interface Cart {
     subtotal_cents: number;
 }
 
-export interface OrderItem {
+interface OrderItem {
     id: number;
     product_id: number | null;
     product_name: string;

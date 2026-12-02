@@ -2,7 +2,6 @@ import { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { CloseIcon, MenuIcon } from '@/shared/ui/Icons';
-import { AnnouncementBar } from './AnnouncementBar';
 import { HeaderActions } from './HeaderActions';
 import { HeaderNavLinks } from './HeaderNavLinks';
 import { MobileNavDrawer } from './MobileNavDrawer';
@@ -34,7 +33,13 @@ export function StoreHeader({ onOpenCommand }: StoreHeaderProps) {
 
     return (
         <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/88 backdrop-blur-md">
-            <AnnouncementBar />
+            <div className="border-b border-ink/10 bg-ink px-4 py-2 text-center font-mono text-[11px] tracking-[0.02em] text-paper/85">
+                <span
+                    aria-hidden="true"
+                    className="mr-2 inline-block size-1.5 rounded-full bg-accent align-middle"
+                />
+                Free shipping over $75 · Real-time Postgres inventory · Press ⌘K to jump anywhere
+            </div>
 
             <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
                 <div className="flex items-center gap-2.5">
