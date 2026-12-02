@@ -1,12 +1,13 @@
+import { useCart } from '@/features/cart/CartContext';
 import type { Product } from '@/shared/types/api';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { Skeleton } from '@/shared/ui/Skeleton';
 import { buttonVariants } from '@/shared/ui/variants';
 import { ProductCard } from './ProductCard';
 
 interface ProductGridProps {
     products: Product[];
     loading: boolean;
-    busy: boolean;
     addingId: number | null;
     onQuickAdd: (product: Product) => void;
     onClearFilters: () => void;
@@ -15,22 +16,26 @@ interface ProductGridProps {
 export function ProductGrid({
     products,
     loading,
-    busy,
     addingId,
     onQuickAdd,
     onClearFilters,
 }: ProductGridProps) {
+    const { busy } = useCart();
+
     if (loading) {
         return (
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {Array.from({ length: 6 }).map((_, index) => (
+                {Array.from({ length: 6 }).map((_, idx) => (
                     <div
-                        key={index}
-                        className="overflow-hidden rounded-2xl border border-ink/8 bg-white p-4"
+                        key={idx}
+                        className="overflow-hidden rounded-2xl border border-ink/10 bg-white"
                     >
-                        <div className="aspect-square animate-pulse rounded-xl bg-paper-alt" />
-                        <div className="mt-4 h-4 w-2/3 animate-pulse rounded bg-paper-alt" />
-                        <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-paper-alt" />
+                        <Skeleton className="aspect-square bg-oat" />
+                        <div className="space-y-2.5 p-4">
+                            <Skeleton className="h-4 w-2/3 rounded bg-oat" />
+                            <Skeleton className="h-3 w-1/3 rounded bg-oat" />
+                            <Skeleton className="h-9 w-full rounded-full bg-oat" />
+                        </div>
                     </div>
                 ))}
             </div>
@@ -40,16 +45,16 @@ export function ProductGrid({
     if (products.length === 0) {
         return (
             <EmptyState
-                className="mt-10"
-                title="No matching products"
-                description="Try clearing your search term or switching to another category."
+                className="mt-8"
+                title="No products match that filter"
+                description="Try clearing the search query or switching back to all categories."
                 action={
                     <button
                         type="button"
                         onClick={onClearFilters}
                         className={buttonVariants({ variant: 'primary', size: 'sm' })}
                     >
-                        Show all products
+                        Reset filters
                     </button>
                 }
             />

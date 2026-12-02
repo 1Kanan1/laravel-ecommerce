@@ -2,8 +2,9 @@ import { Link, useParams } from 'react-router';
 import { useCart } from '@/features/cart/CartContext';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ArrowLeftIcon } from '@/shared/ui/Icons';
-import { buttonVariants } from '@/shared/ui/variants';
 import { ProductArtwork } from '@/shared/ui/ProductArtwork';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { buttonVariants } from '@/shared/ui/variants';
 import { ProductBreadcrumb } from './ProductBreadcrumb';
 import { ProductPurchasePanel } from './ProductPurchasePanel';
 import { useProductDetail } from './useProductDetail';
@@ -16,11 +17,11 @@ export function ProductDetailPage() {
     if (loading) {
         return (
             <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12">
-                <div className="aspect-square animate-pulse rounded-2xl bg-oat lg:col-span-7" />
+                <Skeleton className="aspect-square rounded-2xl bg-oat lg:col-span-7" />
                 <div className="space-y-4 lg:col-span-5">
-                    <div className="h-8 w-3/4 animate-pulse rounded bg-oat" />
-                    <div className="h-6 w-1/3 animate-pulse rounded bg-oat" />
-                    <div className="h-24 w-full animate-pulse rounded bg-oat" />
+                    <Skeleton className="h-8 w-3/4 rounded bg-oat" />
+                    <Skeleton className="h-6 w-1/3 rounded bg-oat" />
+                    <Skeleton className="h-24 w-full rounded bg-oat" />
                 </div>
             </div>
         );

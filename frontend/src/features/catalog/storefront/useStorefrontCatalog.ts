@@ -16,13 +16,6 @@ export function useStorefrontCatalog() {
     const page = parsePageParam(searchParams.get('page'));
     const isFiltered = Boolean(categorySlug || searchQuery);
 
-    const [searchInput, setSearchInput] = useState(searchQuery);
-    const [syncedQuery, setSyncedQuery] = useState(searchQuery);
-    if (syncedQuery !== searchQuery) {
-        setSyncedQuery(searchQuery);
-        setSearchInput(searchQuery);
-    }
-
     const [products, setProducts] = useState<Product[]>([]);
     const [featuredProducts, setFeaturedProducts] = useState<Product[]>([]);
     const [meta, setMeta] = useState<PaginationMeta | null>(null);
@@ -84,7 +77,6 @@ export function useStorefrontCatalog() {
     }
 
     function clearSearchOnly() {
-        setSearchInput('');
         const params = new URLSearchParams(searchParams);
         params.delete('search');
         params.delete('page');
@@ -92,15 +84,12 @@ export function useStorefrontCatalog() {
     }
 
     function clearAllFilters() {
-        setSearchInput('');
         setSearchParams(new URLSearchParams());
     }
 
     return {
         categorySlug,
         searchQuery,
-        searchInput,
-        setSearchInput,
         page,
         isFiltered,
         products,

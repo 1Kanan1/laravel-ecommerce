@@ -3,9 +3,9 @@ import { useCart } from '@/features/cart/CartContext';
 import { extractErrorMessage } from '@/shared/api/client';
 import type { Category, Product } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
+import { PaginationBar } from '@/shared/ui/PaginationBar';
 import { CatalogToolbar } from './CatalogToolbar';
 import { HeroShowcaseCard } from './HeroShowcaseCard';
-import { PaginationBar } from './PaginationBar';
 import { ProductGrid } from './ProductGrid';
 import { StoreHero } from './StoreHero';
 import { useStorefrontCatalog } from './useStorefrontCatalog';
@@ -16,7 +16,7 @@ interface StorefrontPageProps {
 }
 
 export function StorefrontPage({ categories, onOpenCommand }: StorefrontPageProps) {
-    const { addItem, busy } = useCart();
+    const { addItem } = useCart();
     const catalogRef = useRef<HTMLElement>(null);
     const catalog = useStorefrontCatalog();
 
@@ -64,7 +64,6 @@ export function StorefrontPage({ categories, onOpenCommand }: StorefrontPageProp
                         products={catalog.showcaseProducts}
                         loading={catalog.loading}
                         filtered={catalog.isFiltered}
-                        busy={busy}
                         addingId={addingId}
                         onQuickAdd={(product) => void handleQuickAdd(product)}
                     />
@@ -80,10 +79,8 @@ export function StorefrontPage({ categories, onOpenCommand }: StorefrontPageProp
                     categories={categories}
                     categorySlug={catalog.categorySlug}
                     searchQuery={catalog.searchQuery}
-                    searchInput={catalog.searchInput}
                     meta={catalog.meta}
-                    onSearchInputChange={catalog.setSearchInput}
-                    onSearchSubmit={() => catalog.updateFilter({ search: catalog.searchInput })}
+                    onSearch={(query) => catalog.updateFilter({ search: query })}
                     onClearSearch={() => {
                         catalog.clearSearchOnly();
                         scrollToCatalog(false);
@@ -97,7 +94,6 @@ export function StorefrontPage({ categories, onOpenCommand }: StorefrontPageProp
                 <ProductGrid
                     products={catalog.products}
                     loading={catalog.loading}
-                    busy={busy}
                     addingId={addingId}
                     onQuickAdd={(item) => void handleQuickAdd(item)}
                     onClearFilters={catalog.clearAllFilters}
@@ -105,6 +101,7 @@ export function StorefrontPage({ categories, onOpenCommand }: StorefrontPageProp
 
                 {catalog.meta && (
                     <PaginationBar
+                        label="Catalog pagination"
                         meta={catalog.meta}
                         onPageChange={(nextPage) => catalog.updateFilter({ page: nextPage })}
                     />
