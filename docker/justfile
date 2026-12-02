@@ -1,0 +1,110 @@
+set working-directory := '..'
+
+compose := "docker compose -f docker-compose.yml -f docker-compose.local.yml"
+
+default:
+    @just --justfile {{source_file()}} --list
+
+# Build images and start the stack in the background
+up:
+    {{compose}} up -d --build
+
+# Stop and remove containers (keeps database volume)
+down:
+    {{compose}} down
+
+# Stop containers and delete the database volume
+reset:
+    {{compose}} down -v
+
+# Show running container status
+ps:
+    {{compose}} ps
+
+# Tail logs (pass a service name like backend or nginx to filter)
+logs *service:
+    {{compose}} logs -f {{service}}
+
+# Run pending Laravel migrations inside the backend container
+migrate:
+    {{compose}} exec backend php artisan migrate --force
+
+# Run database seeders inside the backend container
+seed:
+    {{compose}} exec backend php artisan db:seed --force
+
+# Drop all tables, re-migrate, and seed inside the backend container
+fresh:
+    {{compose}} exec backend php artisan migrate:fresh --seed --force
+
+# Run any artisan command inside the backend container
+artisan *args:
+    {{compose}} exec backend php artisan {{args}}
+
+# Open a psql shell in the Postgres container
+psql:
+    {{compose}} exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+
+# Snapshot CPU, memory, I/O, PIDs, and project totals across all stack containers
+stats:
+    #!/usr/bin/env sh
+    set -eu
+    out=$({{compose}} stats --no-stream)
+    printf '%s\n' "$out"
+    printf '%s\n' "$out" | awk '
+        NR == 1 { next }
+        {
+            cpu += $3 + 0
+            val = $4 + 0
+            if ($4 ~ /GiB$/) val *= 1024
+            else if ($4 ~ /KiB$/) val /= 1024
+            else if ($4 ~ /B$/ && $4 !~ /MiB$/) val /= (1024 * 1024)
+            mem += val
+            pids += $NF + 0
+        }
+        END {
+            printf "\nProject total: %.2f MiB RAM | %.2f%% CPU | %d PIDs\n", mem, cpu, pids
+        }
+    '
+
+# Stream live CPU, memory, and I/O metrics for this stack
+stats-live:
+    {{compose}} stats
+
+# Show project-only storage: images, container writable layers, Postgres volume, and total
+storage:
+    #!/usr/bin/env sh
+    set -eu
+    {{compose}} images
+    img_ids=$({{compose}} images -q | sort -u)
+    img_bytes=0
+    if [ -n "$img_ids" ]; then
+        img_bytes=$(docker image inspect --format '{{{{.Size}}' $img_ids | awk '{s+=$1} END {print s+0}')
+    fi
+    ctr_ids=$({{compose}} ps -aq)
+    rw_bytes=0
+    if [ -n "$ctr_ids" ]; then
+        rw_bytes=$(docker inspect -s --format '{{{{if .SizeRw}}{{{{.SizeRw}}{{{{else}}0{{{{end}}' $ctr_ids | awk '{s+=$1} END {print s+0}')
+    fi
+    vol_bytes=0
+    if {{compose}} ps --status running --services | grep -qx db; then
+        vol_kb=$({{compose}} exec -T db du -sk /var/lib/postgresql | awk '{print $1}')
+        vol_bytes=$((vol_kb * 1024))
+    fi
+    awk -v img="$img_bytes" -v rw="$rw_bytes" -v vol="$vol_bytes" '
+        BEGIN {
+            printf "\nProject storage summary:\n"
+            printf "  Images:            %6.1f MB\n", img / 1e6
+            printf "  Writable layers:   %6.1f MB\n", rw / 1e6
+            printf "  Postgres volume:   %6.1f MB\n", vol / 1e6
+            printf "  Total:             %6.1f MB\n", (img + rw + vol) / 1e6
+        }
+    '
+
+# Show running processes inside each container
+top:
+    {{compose}} top
+
+# Show Postgres database size, active connections, and per-table storage
+db-stats:
+    {{compose}} exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT pg_size_pretty(pg_database_size(current_database())) AS db_size, (SELECT count(*) FROM pg_stat_activity WHERE datname = current_database()) AS connections;" -c "SELECT relname AS table, n_live_tup AS rows, pg_size_pretty(pg_total_relation_size(relid)) AS size FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC;"'
