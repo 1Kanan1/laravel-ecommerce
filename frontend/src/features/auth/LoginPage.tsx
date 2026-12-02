@@ -53,13 +53,13 @@ export function LoginPage() {
                 </>
             }
             belowCard={
-                <div className="mt-5 rounded-xl border border-ink/10 bg-paper-alt p-4 font-mono text-[11px] text-ink-muted">
+                <aside className="mt-5 rounded-xl border border-ink/10 bg-paper-alt p-4 font-mono text-[11px] text-ink-muted">
                     <p className="font-medium text-ink">Seeded local accounts</p>
                     <p className="mt-1">
                         Admin: <span className="text-ink">admin@shop.test</span> · Buyer:{' '}
                         <span className="text-ink">user@shop.test</span>
                     </p>
-                </div>
+                </aside>
             }
         >
             <form

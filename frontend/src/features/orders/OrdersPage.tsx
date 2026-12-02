@@ -64,8 +64,8 @@ export function OrdersPage() {
     }
 
     return (
-        <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
-            <div className="flex items-baseline justify-between gap-4">
+        <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+            <header className="flex items-baseline justify-between gap-4">
                 <div>
                     <h1 className="text-3xl font-normal tracking-[-0.03em] text-ink">Orders</h1>
                     <p className="mt-1 text-sm text-ink-muted">
@@ -75,7 +75,7 @@ export function OrdersPage() {
                 <Link to="/" className="text-sm font-medium text-accent hover:underline">
                     Back to store
                 </Link>
-            </div>
+            </header>
 
             {error && <AlertBanner message={error} className="mt-6" />}
 
@@ -120,7 +120,9 @@ export function OrdersPage() {
                                 #{order.id}
                             </th>
                             <td data-label="Placed" className="text-ink-muted">
-                                {formatDate(order.created_at)}
+                                <time dateTime={order.created_at}>
+                                    {formatDate(order.created_at)}
+                                </time>
                             </td>
                             <td data-label="Status">
                                 <OrderStatusBadge status={order.status} />
@@ -146,6 +148,6 @@ export function OrdersPage() {
                     ))}
                 </DataTable>
             )}
-        </div>
+        </section>
     );
 }

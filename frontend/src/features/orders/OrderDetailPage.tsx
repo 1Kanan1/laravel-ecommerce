@@ -79,7 +79,7 @@ export function OrderDetailPage() {
     }
 
     return (
-        <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
             <Link
                 to="/orders"
                 className="inline-flex items-center gap-1.5 font-mono text-xs text-ink-muted hover:text-ink"
@@ -88,15 +88,20 @@ export function OrderDetailPage() {
                 All orders
             </Link>
 
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <header className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="font-mono tabular-nums text-3xl font-normal tracking-[-0.03em] text-ink">
                         Order #{order.id}
                     </h1>
-                    <p className="mt-1 text-sm text-ink-muted">{formatDate(order.created_at)}</p>
+                    <time
+                        dateTime={order.created_at}
+                        className="mt-1 block text-sm text-ink-muted"
+                    >
+                        {formatDate(order.created_at)}
+                    </time>
                 </div>
                 <OrderStatusBadge status={order.status} className="px-3 py-1 text-xs" />
-            </div>
+            </header>
 
             <DataTable
                 className="mt-6"
@@ -116,12 +121,12 @@ export function OrderDetailPage() {
                     </>
                 }
                 footer={
-                    <div className="flex items-center justify-between border-t border-ink/10 bg-paper-alt px-4 py-4">
+                    <footer className="flex items-center justify-between border-t border-ink/10 bg-paper-alt px-4 py-4">
                         <span className="text-sm font-medium text-ink">Order total</span>
                         <span className="font-mono tabular-nums text-lg font-medium text-ink">
                             {formatMoney(order.total_cents)}
                         </span>
-                    </div>
+                    </footer>
                 }
             >
                 {order.items.map((item) => (
@@ -150,6 +155,6 @@ export function OrderDetailPage() {
                     </tr>
                 ))}
             </DataTable>
-        </div>
+        </article>
     );
 }

@@ -64,15 +64,15 @@ export function ProductDetailPage() {
     }
 
     return (
-        <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
+        <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
             <ProductBreadcrumb product={product} />
 
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
-                <div className="hero-atmosphere rounded-2xl border border-ink/10 p-4 sm:p-6 lg:col-span-7">
+                <figure className="hero-atmosphere rounded-2xl border border-ink/10 p-4 sm:p-6 lg:col-span-7">
                     <div className="aspect-square overflow-hidden rounded-xl border border-ink/12 bg-white shadow-[0_20px_50px_rgb(38_37_30/0.14)]">
                         <ProductArtwork product={product} eager />
                     </div>
-                </div>
+                </figure>
 
                 <ProductPurchasePanel
                     key={product.id}
@@ -81,6 +81,6 @@ export function ProductDetailPage() {
                     onAdd={addItem}
                 />
             </div>
-        </div>
+        </section>
     );
 }

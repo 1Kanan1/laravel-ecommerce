@@ -144,7 +144,7 @@ function ModalDialogHeader({
     const { titleId, onClose } = useModalDialogContext();
 
     return (
-        <div className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
+        <header className="flex items-center justify-between border-b border-ink/10 px-5 py-4">
             <h1 id={titleId} className="text-base font-medium tracking-[-0.02em] text-ink">
                 {title}
             </h1>
@@ -157,7 +157,7 @@ function ModalDialogHeader({
             >
                 <CloseIcon className="size-4" />
             </button>
-        </div>
+        </header>
     );
 }
 
@@ -179,7 +179,7 @@ function ModalDialogFooter({
     className?: string;
 }) {
     return (
-        <div className={`border-t border-ink/10 px-5 py-4 ${className}`}>{children}</div>
+        <footer className={`border-t border-ink/10 px-5 py-4 ${className}`}>{children}</footer>
     );
 }
 

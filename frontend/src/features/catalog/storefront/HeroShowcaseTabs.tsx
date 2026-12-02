@@ -9,6 +9,16 @@ interface HeroShowcaseTabsProps {
     onSelect: (index: number) => void;
 }
 
+function WindowChromeDots() {
+    return (
+        <div className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="size-2.5 rounded-full bg-ink/15" />
+            <span className="size-2.5 rounded-full bg-ink/15" />
+            <span className="size-2.5 rounded-full bg-ink/15" />
+        </div>
+    );
+}
+
 export function HeroShowcaseTabs({
     tabs,
     activeIndex,
@@ -32,12 +42,8 @@ export function HeroShowcaseTabs({
     }
 
     return (
-        <div className="flex items-center justify-between gap-3 border-b border-ink/10 bg-paper/90 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5" aria-hidden="true">
-                <span className="size-2.5 rounded-full bg-ink/15" />
-                <span className="size-2.5 rounded-full bg-ink/15" />
-                <span className="size-2.5 rounded-full bg-ink/15" />
-            </div>
+        <header className="flex items-center justify-between gap-3 border-b border-ink/10 bg-paper/90 px-3.5 py-2.5">
+            <WindowChromeDots />
 
             {tabs.length > 0 && (
                 <div
@@ -84,6 +90,6 @@ export function HeroShowcaseTabs({
                     })}
                 </div>
             )}
-        </div>
+        </header>
     );
 }

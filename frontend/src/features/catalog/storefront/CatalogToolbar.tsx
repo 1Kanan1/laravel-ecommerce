@@ -25,7 +25,7 @@ export function CatalogToolbar({
 
     return (
         <>
-            <div className="flex flex-col gap-5 border-b border-ink/10 pb-6 md:flex-row md:items-end md:justify-between">
+            <header className="flex flex-col gap-5 border-b border-ink/10 pb-6 md:flex-row md:items-end md:justify-between">
                 <div>
                     <h2 className="text-3xl font-normal tracking-[-0.03em] text-ink">
                         {activeCategory ? activeCategory.name : 'All products'}
@@ -43,7 +43,7 @@ export function CatalogToolbar({
                     onSubmit={onSearch}
                     onClear={onClearSearch}
                 />
-            </div>
+            </header>
 
             <CategoryFilterPills
                 categories={categories}

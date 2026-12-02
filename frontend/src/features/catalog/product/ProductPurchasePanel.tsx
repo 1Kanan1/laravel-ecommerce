@@ -5,7 +5,8 @@ import { formatMoney } from '@/shared/lib/format';
 import type { Product } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { QuantityStepper } from '@/shared/ui/QuantityStepper';
-import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
+import { StockStatus } from '@/shared/ui/StockStatus';
+import { buttonVariants } from '@/shared/ui/variants';
 
 interface ProductPurchasePanelProps {
     product: Product;
@@ -28,29 +29,33 @@ export function ProductPurchasePanel({ product, busy, onAdd }: ProductPurchasePa
     }
 
     return (
-        <div className="rounded-2xl border border-ink/10 bg-white p-6 sm:p-7 lg:sticky lg:top-24 lg:col-span-5">
-            <h1 className="text-3xl font-normal tracking-[-0.03em] text-ink">
-                {product.name}
-            </h1>
+        <article className="rounded-2xl border border-ink/10 bg-white p-6 sm:p-7 lg:sticky lg:top-24 lg:col-span-5">
+            <header>
+                <h1 className="text-3xl font-normal tracking-[-0.03em] text-ink">
+                    {product.name}
+                </h1>
 
-            <div className="mt-3 flex items-center gap-3">
-                <span className="font-mono tabular-nums text-2xl font-medium text-ink">
-                    {formatMoney(product.price_cents)}
-                </span>
-                <span className={badgeVariants({ tone: soldOut ? 'danger' : 'moss', tabular: true })}>
-                    {soldOut ? 'Out of stock' : `${product.stock_quantity} in stock`}
-                </span>
-            </div>
-
-            {product.description && (
-                <p className="mt-5 max-w-[65ch] text-sm leading-relaxed text-ink-muted">
-                    {product.description}
+                <p className="mt-3 flex items-center gap-3">
+                    <span className="font-mono tabular-nums text-2xl font-medium text-ink">
+                        {formatMoney(product.price_cents)}
+                    </span>
+                    <StockStatus
+                        quantity={product.stock_quantity}
+                        variant="badge"
+                        soldOutLabel="Out of stock"
+                    />
                 </p>
-            )}
+
+                {product.description && (
+                    <p className="mt-5 max-w-[65ch] text-sm leading-relaxed text-ink-muted">
+                        {product.description}
+                    </p>
+                )}
+            </header>
 
             {addError && <AlertBanner message={addError} className="mt-5" />}
 
-            <div className="mt-7 space-y-4 border-t border-ink/10 pt-6">
+            <section className="mt-7 space-y-4 border-t border-ink/10 pt-6">
                 <div className="flex items-center justify-between">
                     <span className="text-sm text-ink-muted">Quantity</span>
                     <QuantityStepper
@@ -83,7 +88,7 @@ export function ProductPurchasePanel({ product, busy, onAdd }: ProductPurchasePa
                           ? 'Adding to cart…'
                           : `Add to cart · ${formatMoney(product.price_cents * quantity)}`}
                 </motion.button>
-            </div>
+            </section>
 
             <dl className="mt-8 divide-y divide-ink/10 border-y border-ink/10 text-sm">
                 <div className="flex justify-between py-3">
@@ -97,6 +102,6 @@ export function ProductPurchasePanel({ product, busy, onAdd }: ProductPurchasePa
                     <dd className="font-mono text-xs text-ink">{product.url_slug}</dd>
                 </div>
             </dl>
-        </div>
+        </article>
     );
 }

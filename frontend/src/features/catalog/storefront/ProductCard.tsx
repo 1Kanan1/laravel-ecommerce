@@ -2,8 +2,9 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import { formatMoney } from '@/shared/lib/format';
 import type { Product } from '@/shared/types/api';
-import { buttonVariants } from '@/shared/ui/variants';
 import { ProductArtwork } from '@/shared/ui/ProductArtwork';
+import { StockStatus } from '@/shared/ui/StockStatus';
+import { buttonVariants } from '@/shared/ui/variants';
 
 interface ProductCardProps {
     product: Product;
@@ -39,8 +40,8 @@ export function ProductCard({ product, index, busy, adding, onQuickAdd }: Produc
                 />
             </Link>
 
-            <div className="flex flex-1 flex-col p-4">
-                <div className="flex items-start justify-between gap-3">
+            <section className="flex flex-1 flex-col p-4">
+                <header className="flex items-start justify-between gap-3">
                     <Link
                         to={`/products/${product.url_slug}`}
                         className="text-[15px] font-medium tracking-[-0.015em] text-ink transition-colors group-hover:text-accent"
@@ -50,30 +51,29 @@ export function ProductCard({ product, index, busy, adding, onQuickAdd }: Produc
                     <span className="shrink-0 font-mono tabular-nums text-sm text-ink">
                         {formatMoney(product.price_cents)}
                     </span>
-                </div>
+                </header>
 
                 <p className="mt-1.5 font-mono text-[11px] text-ink-muted">
                     {product.category?.name ?? 'Catalog'} ·{' '}
-                    <span className={soldOut ? 'text-danger' : 'text-moss'}>
-                        {soldOut ? '0 available' : `${product.stock_quantity} in stock`}
-                    </span>
+                    <StockStatus quantity={product.stock_quantity} soldOutLabel="0 available" />
                 </p>
 
-                <motion.button
-                    type="button"
-                    whileTap={{ scale: 0.97 }}
-                    disabled={busy || adding || soldOut}
-                    onClick={() => onQuickAdd(product)}
-                    className={buttonVariants({
-                        variant: 'subtle',
-                        size: 'xs',
-                        fullWidth: true,
-                        class: 'mt-4',
-                    })}
-                >
-                    {soldOut ? 'Sold out' : adding ? 'Adding…' : 'Add to cart'}
-                </motion.button>
-            </div>
+                <footer className="mt-4">
+                    <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        disabled={busy || adding || soldOut}
+                        onClick={() => onQuickAdd(product)}
+                        className={buttonVariants({
+                            variant: 'subtle',
+                            size: 'xs',
+                            fullWidth: true,
+                        })}
+                    >
+                        {soldOut ? 'Sold out' : adding ? 'Adding…' : 'Add to cart'}
+                    </motion.button>
+                </footer>
+            </section>
         </motion.article>
     );
 }

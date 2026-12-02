@@ -10,7 +10,7 @@ interface AdminHeaderProps {
 
 export function AdminHeader({ tab, onCreate }: AdminHeaderProps) {
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <header className="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <p className="font-mono text-[11px] tracking-[0.06em] text-ink-muted uppercase">
                     Operations Console
@@ -32,6 +32,6 @@ export function AdminHeader({ tab, onCreate }: AdminHeaderProps) {
                 <PlusIcon className="size-4" />
                 {tab === 'products' ? 'Add product' : 'Add category'}
             </motion.button>
-        </div>
+        </header>
     );
 }

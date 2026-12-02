@@ -13,6 +13,21 @@ interface HeroShowcaseCardProps {
     onQuickAdd: (product: Product) => void;
 }
 
+function HeroEmptyState({ filtered }: { filtered: boolean }) {
+    return (
+        <section className="flex h-64 flex-col items-center justify-center p-6 text-center">
+            <p className="font-mono text-xs text-ink-muted uppercase">
+                {filtered ? 'No matching items' : 'Catalog empty'}
+            </p>
+            <p className="mt-1.5 max-w-xs text-sm text-ink">
+                {filtered
+                    ? 'Clear your active filter or search term to see featured products.'
+                    : 'Add an active product in Store admin or re-run the database seeder.'}
+            </p>
+        </section>
+    );
+}
+
 export function HeroShowcaseCard({
     products,
     loading,
@@ -29,7 +44,10 @@ export function HeroShowcaseCard({
     const active = tabs[activeIndex];
 
     return (
-        <div className="hero-atmosphere rounded-2xl border border-ink/10 p-4 sm:p-6">
+        <aside
+            aria-label="Featured products"
+            className="hero-atmosphere rounded-2xl border border-ink/10 p-4 sm:p-6"
+        >
             <div className="overflow-hidden rounded-xl border border-ink/12 bg-white/95 shadow-[0_24px_60px_rgb(38_37_30/0.16)] backdrop-blur-sm">
                 <HeroShowcaseTabs
                     tabs={tabs}
@@ -49,18 +67,9 @@ export function HeroShowcaseCard({
                 ) : loading ? (
                     <Skeleton className="h-64 bg-paper-alt" />
                 ) : (
-                    <div className="flex h-64 flex-col items-center justify-center p-6 text-center">
-                        <p className="font-mono text-xs text-ink-muted uppercase">
-                            {filtered ? 'No matching items' : 'Catalog empty'}
-                        </p>
-                        <p className="mt-1.5 max-w-xs text-sm text-ink">
-                            {filtered
-                                ? 'Clear your active filter or search term to see featured products.'
-                                : 'Add an active product in Store admin or re-run the database seeder.'}
-                        </p>
-                    </div>
+                    <HeroEmptyState filtered={filtered} />
                 )}
             </div>
-        </div>
+        </aside>
     );
 }

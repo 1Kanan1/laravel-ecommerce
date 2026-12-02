@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { formatMoney } from '@/shared/lib/format';
 import type { Product } from '@/shared/types/api';
 import { ProductArtwork } from '@/shared/ui/ProductArtwork';
+import { StockStatus } from '@/shared/ui/StockStatus';
 import { buttonVariants } from '@/shared/ui/variants';
 
 interface HeroFeaturedProductProps {
@@ -24,7 +25,7 @@ export function HeroFeaturedProduct({
 
     return (
         <AnimatePresence mode="wait">
-            <motion.div
+            <motion.article
                 key={product.id}
                 id={`${idPrefix}-panel`}
                 role="tabpanel"
@@ -44,16 +45,12 @@ export function HeroFeaturedProduct({
                     <ProductArtwork product={product} eager />
                 </Link>
 
-                <div className="flex flex-col justify-between p-5 sm:col-span-6">
-                    <div>
-                        <div className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
+                <section className="flex flex-col justify-between p-5 sm:col-span-6">
+                    <header>
+                        <p className="flex items-center justify-between gap-2 font-mono text-[11px] text-ink-muted">
                             <span>{product.category?.name ?? 'Catalog'}</span>
-                            <span
-                                className={`tabular-nums ${soldOut ? 'text-danger' : 'text-moss'}`}
-                            >
-                                {soldOut ? 'Sold out' : `${product.stock_quantity} in stock`}
-                            </span>
-                        </div>
+                            <StockStatus quantity={product.stock_quantity} />
+                        </p>
 
                         <Link
                             to={`/products/${product.url_slug}`}
@@ -67,9 +64,9 @@ export function HeroFeaturedProduct({
                                 {product.description}
                             </p>
                         )}
-                    </div>
+                    </header>
 
-                    <div className="mt-5 flex items-center justify-between gap-3 border-t border-ink/10 pt-4">
+                    <footer className="mt-5 flex items-center justify-between gap-3 border-t border-ink/10 pt-4">
                         <span className="font-mono tabular-nums text-base font-medium text-ink">
                             {formatMoney(product.price_cents)}
                         </span>
@@ -86,9 +83,9 @@ export function HeroFeaturedProduct({
                         >
                             {soldOut ? 'Sold out' : adding ? 'Adding…' : 'Add to cart'}
                         </motion.button>
-                    </div>
-                </div>
-            </motion.div>
+                    </footer>
+                </section>
+            </motion.article>
         </AnimatePresence>
     );
 }
