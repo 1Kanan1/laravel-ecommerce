@@ -1,0 +1,20 @@
+server {
+    listen 80;
+    server_name ${APP_DOMAIN} *.${APP_DOMAIN} localhost;
+    server_tokens off;
+
+    root /var/www/frontend/dist;
+    index index.html;
+
+    location ~ ^/(api|sanctum|up)(/|$) {
+        include fastcgi_params;
+        fastcgi_pass backend:9000;
+        fastcgi_param SCRIPT_FILENAME /var/www/backend/public/index.php;
+        fastcgi_param SCRIPT_NAME /index.php;
+        fastcgi_param DOCUMENT_ROOT /var/www/backend/public;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
