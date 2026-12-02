@@ -6,12 +6,12 @@ import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ModalDialog } from '@/shared/ui/ModalDialog';
 import { buttonVariants } from '@/shared/ui/variants';
-import { AdminCategoriesTable } from './AdminCategoriesTable';
+import { AdminCategoriesTable } from './categories/AdminCategoriesTable';
+import { CategoryFormModal } from './categories/CategoryFormModal';
 import { AdminHeader } from './AdminHeader';
-import { AdminProductsTable } from './AdminProductsTable';
 import { AdminTabs, type AdminTab } from './AdminTabs';
-import { CategoryFormModal } from './CategoryFormModal';
-import { ProductFormModal } from './ProductFormModal';
+import { AdminProductsTable } from './products/AdminProductsTable';
+import { ProductFormModal } from './products/ProductFormModal';
 import { useAdminCatalog } from './useAdminCatalog';
 
 interface AdminPageProps {

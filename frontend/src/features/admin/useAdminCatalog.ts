@@ -7,8 +7,8 @@ import type {
     Product,
     ResourceResponse,
 } from '@/shared/types/api';
-import type { CategoryPayload } from './CategoryFormModal';
-import type { ProductPayload } from './ProductFormModal';
+import type { CategoryPayload } from './categories/CategoryFormModal';
+import type { ProductPayload } from './products/ProductFormModal';
 
 interface UseAdminCatalogOptions {
     enabled: boolean;

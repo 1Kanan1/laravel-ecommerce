@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { formatMoney } from '@/shared/lib/format';
 import type { CartItem } from '@/shared/types/api';
 import { TrashIcon } from '@/shared/ui/Icons';
-import { ProductArtwork } from '@/features/catalog/ProductArtwork';
+import { ProductArtwork } from '@/shared/ui/ProductArtwork';
 import { QuantityStepper } from '@/shared/ui/QuantityStepper';
 
 interface CartItemRowProps {

@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { formatMoney } from '@/shared/lib/format';
 import type { Product } from '@/shared/types/api';
 import { buttonVariants } from '@/shared/ui/variants';
-import { ProductArtwork } from './ProductArtwork';
+import { ProductArtwork } from '@/shared/ui/ProductArtwork';
 
 interface HeroShowcaseCardProps {
     products: Product[];

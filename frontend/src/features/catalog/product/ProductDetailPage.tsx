@@ -3,7 +3,7 @@ import { useCart } from '@/features/cart/CartContext';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ArrowLeftIcon } from '@/shared/ui/Icons';
 import { buttonVariants } from '@/shared/ui/variants';
-import { ProductArtwork } from './ProductArtwork';
+import { ProductArtwork } from '@/shared/ui/ProductArtwork';
 import { ProductBreadcrumb } from './ProductBreadcrumb';
 import { ProductPurchasePanel } from './ProductPurchasePanel';
 import { useProductDetail } from './useProductDetail';
