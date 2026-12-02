@@ -1,28 +1,20 @@
 import { motion } from 'motion/react';
-import type { Category, Product } from '@/shared/types/api';
+import type { ReactNode } from 'react';
+import type { Category } from '@/shared/types/api';
 import { ArrowRightIcon, SearchIcon } from '@/shared/ui/Icons';
 import { buttonVariants } from '@/shared/ui/variants';
-import { HeroShowcaseCard } from './HeroShowcaseCard';
 
 interface StoreHeroProps {
-    featuredProducts: Product[];
-    loading: boolean;
     firstCategory?: Category;
-    busy: boolean;
-    addingId: number | null;
+    showcase: ReactNode;
     onBrowseCategory: (slug: string) => void;
-    onQuickAdd: (product: Product) => void;
     onOpenCommand: () => void;
 }
 
 export function StoreHero({
-    featuredProducts,
-    loading,
     firstCategory,
-    busy,
-    addingId,
+    showcase,
     onBrowseCategory,
-    onQuickAdd,
     onOpenCommand,
 }: StoreHeroProps) {
     return (
@@ -36,7 +28,7 @@ export function StoreHero({
                         className="lg:col-span-6"
                     >
                         <p className="inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.06em] text-ink-muted uppercase">
-                            <span className="size-1.5 rounded-full bg-accent" />
+                            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
                             Northloom Studio · Live Postgres Inventory
                         </p>
 
@@ -58,7 +50,11 @@ export function StoreHero({
                             <button
                                 type="button"
                                 onClick={onOpenCommand}
-                                className={buttonVariants({ variant: 'outline', size: 'sm', class: 'py-2.5 font-normal' })}
+                                className={buttonVariants({
+                                    variant: 'outline',
+                                    size: 'sm',
+                                    class: 'py-2.5 font-normal',
+                                })}
                             >
                                 <SearchIcon className="size-3.5 text-ink-muted" />
                                 <span>Quick search</span>
@@ -86,13 +82,7 @@ export function StoreHero({
                         transition={{ duration: 0.45, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
                         className="lg:col-span-6"
                     >
-                        <HeroShowcaseCard
-                            products={featuredProducts}
-                            loading={loading}
-                            busy={busy}
-                            addingId={addingId}
-                            onQuickAdd={onQuickAdd}
-                        />
+                        {showcase}
                     </motion.div>
                 </div>
             </div>

@@ -4,7 +4,6 @@ import { CloseIcon, SearchIcon } from '@/shared/ui/Icons';
 
 interface CatalogToolbarProps {
     categories: Category[];
-    activeCategory?: Category;
     categorySlug: string;
     searchQuery: string;
     searchInput: string;
@@ -17,7 +16,6 @@ interface CatalogToolbarProps {
 
 export function CatalogToolbar({
     categories,
-    activeCategory,
     categorySlug,
     searchQuery,
     searchInput,
@@ -27,6 +25,8 @@ export function CatalogToolbar({
     onClearSearch,
     onSelectCategory,
 }: CatalogToolbarProps) {
+    const activeCategory = categories.find((cat) => cat.slug === categorySlug);
+
     return (
         <>
             <div className="flex flex-col gap-5 border-b border-ink/10 pb-6 md:flex-row md:items-end md:justify-between">
@@ -94,6 +94,7 @@ export function CatalogToolbar({
                         <button
                             key={tab.id}
                             type="button"
+                            aria-pressed={selected}
                             onClick={() => onSelectCategory(tab.slug)}
                             className={`relative isolate cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
                                 selected
@@ -112,16 +113,6 @@ export function CatalogToolbar({
                         </button>
                     );
                 })}
-
-                {searchQuery && (
-                    <button
-                        type="button"
-                        onClick={onClearSearch}
-                        className="ml-auto cursor-pointer font-mono text-xs text-accent hover:underline"
-                    >
-                        Clear search
-                    </button>
-                )}
             </div>
         </>
     );

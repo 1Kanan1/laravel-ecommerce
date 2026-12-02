@@ -1,35 +1,58 @@
+import { useState } from 'react';
 import type { Product } from '@/shared/types/api';
 
 interface ProductArtworkProps {
     product: Product;
     className?: string;
+    eager?: boolean;
 }
 
 const TONE_MAP: Record<string, { bg: string; fg: string; line: string; accent: string }> = {
-    hoodies: { bg: '#EFECE4', fg: '#26251E', line: 'rgb(38 37 30 / 0.12)', accent: '#F54E00' },
-    shoes: { bg: '#E8EAE6', fg: '#232824', line: 'rgb(35 40 36 / 0.12)', accent: '#2F6846' },
-    accessories: { bg: '#F2EAE3', fg: '#2B231D', line: 'rgb(43 35 29 / 0.12)', accent: '#B85A26' },
+    hoodies: {
+        bg: '#EFECE4',
+        fg: 'var(--color-ink)',
+        line: 'rgb(38 37 30 / 0.12)',
+        accent: 'var(--color-accent)',
+    },
+    shoes: {
+        bg: '#E8EAE6',
+        fg: '#232824',
+        line: 'rgb(35 40 36 / 0.12)',
+        accent: 'var(--color-moss)',
+    },
+    accessories: {
+        bg: '#F2EAE3',
+        fg: '#2B231D',
+        line: 'rgb(43 35 29 / 0.12)',
+        accent: '#B85A26',
+    },
 };
 
-export function ProductArtwork({ product, className = '' }: ProductArtworkProps) {
-    if (product.image_url) {
+const DEFAULT_TONE = {
+    bg: '#EFECE6',
+    fg: 'var(--color-ink)',
+    line: 'rgb(38 37 30 / 0.12)',
+    accent: 'var(--color-accent)',
+};
+
+export function ProductArtwork({ product, className = '', eager = false }: ProductArtworkProps) {
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+    if (product.image_url && failedUrl !== product.image_url) {
         return (
             <img
                 src={product.image_url}
                 alt={product.name}
-                loading="lazy"
+                loading={eager ? 'eager' : 'lazy'}
+                fetchPriority={eager ? 'high' : undefined}
+                onError={() => setFailedUrl(product.image_url)}
                 className={`h-full w-full object-cover ${className}`}
             />
         );
     }
 
     const slug = product.category?.slug ?? '';
-    const tone = TONE_MAP[slug] ?? {
-        bg: '#EFECE6',
-        fg: '#26251E',
-        line: 'rgb(38 37 30 / 0.12)',
-        accent: '#F54E00',
-    };
+    const tone = TONE_MAP[slug] ?? DEFAULT_TONE;
     const monogram = product.name
         .split(/\s+/)
         .slice(0, 2)

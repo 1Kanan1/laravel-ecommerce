@@ -1,4 +1,6 @@
 import { motion } from 'motion/react';
+import { useState } from 'react';
+import { extractErrorMessage } from '@/shared/api/client';
 import { formatMoney } from '@/shared/lib/format';
 import type { Product } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
@@ -7,22 +9,23 @@ import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
 
 interface ProductPurchasePanelProps {
     product: Product;
-    quantity: number;
     busy: boolean;
-    error: string | null;
-    onQuantityChange: (next: number) => void;
-    onAdd: () => void;
+    onAdd: (product: Product, quantity: number) => Promise<void>;
 }
 
-export function ProductPurchasePanel({
-    product,
-    quantity,
-    busy,
-    error,
-    onQuantityChange,
-    onAdd,
-}: ProductPurchasePanelProps) {
+export function ProductPurchasePanel({ product, busy, onAdd }: ProductPurchasePanelProps) {
     const soldOut = product.stock_quantity === 0;
+    const [quantity, setQuantity] = useState(1);
+    const [addError, setAddError] = useState<string | null>(null);
+
+    async function handleAdd() {
+        setAddError(null);
+        try {
+            await onAdd(product, quantity);
+        } catch (err) {
+            setAddError(extractErrorMessage(err, 'Could not add item to cart.'));
+        }
+    }
 
     return (
         <div className="rounded-2xl border border-ink/10 bg-white p-6 sm:p-7 lg:sticky lg:top-24 lg:col-span-5">
@@ -45,18 +48,19 @@ export function ProductPurchasePanel({
                 </p>
             )}
 
-            {error && <AlertBanner message={error} className="mt-5" />}
+            {addError && <AlertBanner message={addError} className="mt-5" />}
 
             <div className="mt-7 space-y-4 border-t border-ink/10 pt-6">
                 <div className="flex items-center justify-between">
                     <span className="text-sm text-ink-muted">Quantity</span>
                     <QuantityStepper
-                        value={quantity}
+                        value={soldOut ? 0 : quantity}
                         min={1}
                         max={product.stock_quantity}
                         disabled={soldOut}
+                        itemLabel={product.name}
                         onChange={(next) =>
-                            onQuantityChange(Math.min(product.stock_quantity, Math.max(1, next)))
+                            setQuantity(Math.min(product.stock_quantity, Math.max(1, next)))
                         }
                     />
                 </div>
@@ -65,8 +69,13 @@ export function ProductPurchasePanel({
                     type="button"
                     whileTap={{ scale: 0.98 }}
                     disabled={busy || soldOut}
-                    onClick={onAdd}
-                    className={buttonVariants({ variant: 'accent', size: 'lg', fullWidth: true, class: 'py-3.5' })}
+                    onClick={() => void handleAdd()}
+                    className={buttonVariants({
+                        variant: 'accent',
+                        size: 'lg',
+                        fullWidth: true,
+                        class: 'py-3.5',
+                    })}
                 >
                     {soldOut
                         ? 'Sold out'

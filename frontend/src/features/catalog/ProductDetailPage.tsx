@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useCart } from '@/features/cart/CartContext';
-import { ApiError } from '@/shared/api/client';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ArrowLeftIcon } from '@/shared/ui/Icons';
 import { buttonVariants } from '@/shared/ui/variants';
@@ -13,23 +11,7 @@ import { useProductDetail } from './useProductDetail';
 export function ProductDetailPage() {
     const { productSlug } = useParams<{ productSlug: string }>();
     const { addItem, busy } = useCart();
-
-    const { product, loading, notFound, error, setError } = useProductDetail(productSlug);
-    const [quantity, setQuantity] = useState(1);
-
-    useEffect(() => {
-        setQuantity(1);
-    }, [productSlug]);
-
-    async function handleAdd() {
-        if (!product) return;
-        setError(null);
-        try {
-            await addItem(product, quantity);
-        } catch (err) {
-            setError(err instanceof ApiError ? err.message : 'Could not add item to cart.');
-        }
-    }
+    const { product, loading, notFound, error } = useProductDetail(productSlug);
 
     if (loading) {
         return (
@@ -41,6 +23,24 @@ export function ProductDetailPage() {
                     <div className="h-24 w-full animate-pulse rounded bg-oat" />
                 </div>
             </div>
+        );
+    }
+
+    if (error && !product) {
+        return (
+            <EmptyState
+                as="h1"
+                bordered={false}
+                className="mx-auto max-w-2xl px-4 py-20 sm:px-6"
+                title="Unable to load product"
+                description={error}
+                action={
+                    <Link to="/" className={buttonVariants({ variant: 'primary' })}>
+                        <ArrowLeftIcon className="size-4" />
+                        Back to catalog
+                    </Link>
+                }
+            />
         );
     }
 
@@ -69,17 +69,15 @@ export function ProductDetailPage() {
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start">
                 <div className="hero-atmosphere rounded-2xl border border-ink/10 p-4 sm:p-6 lg:col-span-7">
                     <div className="aspect-square overflow-hidden rounded-xl border border-ink/12 bg-white shadow-[0_20px_50px_rgb(38_37_30/0.14)]">
-                        <ProductArtwork product={product} />
+                        <ProductArtwork product={product} eager />
                     </div>
                 </div>
 
                 <ProductPurchasePanel
+                    key={product.id}
                     product={product}
-                    quantity={quantity}
                     busy={busy}
-                    error={error}
-                    onQuantityChange={setQuantity}
-                    onAdd={() => void handleAdd()}
+                    onAdd={addItem}
                 />
             </div>
         </div>

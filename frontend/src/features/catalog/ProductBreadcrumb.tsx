@@ -7,26 +7,31 @@ interface ProductBreadcrumbProps {
 
 export function ProductBreadcrumb({ product }: ProductBreadcrumbProps) {
     return (
-        <nav
-            aria-label="Breadcrumb"
-            className="mb-6 flex items-center gap-2 font-mono text-xs text-ink-muted"
-        >
-            <Link to="/" className="hover:text-ink">
-                Catalog
-            </Link>
-            <span aria-hidden="true">/</span>
-            {product.category && (
-                <>
-                    <Link
-                        to={`/?category=${encodeURIComponent(product.category.slug)}`}
-                        className="hover:text-ink"
-                    >
-                        {product.category.name}
+        <nav aria-label="Breadcrumb" className="mb-6 font-mono text-xs text-ink-muted">
+            <ol className="flex items-center gap-2">
+                <li>
+                    <Link to="/" className="hover:text-ink">
+                        Catalog
                     </Link>
-                    <span aria-hidden="true">/</span>
-                </>
-            )}
-            <span className="truncate text-ink">{product.name}</span>
+                </li>
+                <li aria-hidden="true">/</li>
+                {product.category && (
+                    <>
+                        <li>
+                            <Link
+                                to={`/?category=${encodeURIComponent(product.category.slug)}`}
+                                className="hover:text-ink"
+                            >
+                                {product.category.name}
+                            </Link>
+                        </li>
+                        <li aria-hidden="true">/</li>
+                    </>
+                )}
+                <li aria-current="page" className="truncate text-ink">
+                    {product.name}
+                </li>
+            </ol>
         </nav>
     );
 }
