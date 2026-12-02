@@ -43,12 +43,7 @@ function CategoryFormBody({
             className="flex min-h-0 flex-1 flex-col"
         >
             <ModalDialog.Body className="space-y-4">
-                <FormField
-                    label="Name"
-                    htmlFor="cat-name"
-                    error={errors.name?.[0]}
-                    errorId="cat-name-error"
-                >
+                <FormField label="Name" htmlFor="cat-name" error={errors.name?.[0]}>
                     <input
                         id="cat-name"
                         type="text"
@@ -62,12 +57,7 @@ function CategoryFormBody({
                     />
                 </FormField>
 
-                <FormField
-                    label="Slug (optional)"
-                    htmlFor="cat-slug"
-                    error={errors.slug?.[0]}
-                    errorId="cat-slug-error"
-                >
+                <FormField label="Slug (optional)" htmlFor="cat-slug" error={errors.slug?.[0]}>
                     <input
                         id="cat-slug"
                         type="text"

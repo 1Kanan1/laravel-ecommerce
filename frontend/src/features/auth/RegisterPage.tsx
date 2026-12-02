@@ -75,12 +75,7 @@ export function RegisterPage() {
                 onSubmit={(event) => void handleSubmit(event)}
                 className="mt-6 space-y-4"
             >
-                <FormField
-                    label="Name"
-                    htmlFor="register-name"
-                    error={fieldErrors.name?.[0]}
-                    errorId="register-name-error"
-                >
+                <FormField label="Name" htmlFor="register-name" error={fieldErrors.name?.[0]}>
                     <input
                         id="register-name"
                         name="name"
@@ -99,12 +94,7 @@ export function RegisterPage() {
                     />
                 </FormField>
 
-                <FormField
-                    label="Email"
-                    htmlFor="register-email"
-                    error={fieldErrors.email?.[0]}
-                    errorId="register-email-error"
-                >
+                <FormField label="Email" htmlFor="register-email" error={fieldErrors.email?.[0]}>
                     <input
                         id="register-email"
                         name="email"
@@ -114,7 +104,9 @@ export function RegisterPage() {
                         enterKeyHint="next"
                         required
                         aria-invalid={Boolean(fieldErrors.email?.[0])}
-                        aria-describedby={fieldErrors.email?.[0] ? 'register-email-error' : undefined}
+                        aria-describedby={
+                            fieldErrors.email?.[0] ? 'register-email-error' : undefined
+                        }
                         value={email}
                         onChange={(event) => {
                             setEmail(event.target.value);
@@ -128,9 +120,7 @@ export function RegisterPage() {
                     label="Password"
                     htmlFor="register-password"
                     hint="At least 8 characters."
-                    hintId="register-password-hint"
                     error={fieldErrors.password?.[0]}
-                    errorId="register-password-error"
                 >
                     <PasswordInput
                         id="register-password"
@@ -140,14 +130,14 @@ export function RegisterPage() {
                         enterKeyHint="next"
                         minLength={8}
                         showPassword={showPassword}
-                        invalid={Boolean(fieldErrors.password?.[0])}
-                        describedBy={
+                        aria-invalid={Boolean(fieldErrors.password?.[0])}
+                        aria-describedby={
                             fieldErrors.password?.[0]
                                 ? 'register-password-hint register-password-error'
                                 : 'register-password-hint'
                         }
-                        onChange={(value) => {
-                            setPassword(value);
+                        onChange={(event) => {
+                            setPassword(event.target.value);
                             clearFieldError('password');
                         }}
                         onToggleVisibility={togglePasswordVisibility}
@@ -158,24 +148,22 @@ export function RegisterPage() {
                     label="Confirm password"
                     htmlFor="register-password-confirmation"
                     error={fieldErrors.password_confirmation?.[0]}
-                    errorId="register-password-confirmation-error"
                 >
                     <PasswordInput
                         id="register-password-confirmation"
                         name="password_confirmation"
                         value={passwordConfirmation}
                         autoComplete="new-password"
-                        enterKeyHint="done"
                         minLength={8}
                         showPassword={showPassword}
-                        invalid={Boolean(fieldErrors.password_confirmation?.[0])}
-                        describedBy={
+                        aria-invalid={Boolean(fieldErrors.password_confirmation?.[0])}
+                        aria-describedby={
                             fieldErrors.password_confirmation?.[0]
                                 ? 'register-password-confirmation-error'
                                 : undefined
                         }
-                        onChange={(value) => {
-                            setPasswordConfirmation(value);
+                        onChange={(event) => {
+                            setPasswordConfirmation(event.target.value);
                             clearFieldError('password_confirmation');
                         }}
                         onToggleVisibility={togglePasswordVisibility}

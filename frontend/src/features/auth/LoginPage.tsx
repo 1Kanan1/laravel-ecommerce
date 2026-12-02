@@ -67,12 +67,7 @@ export function LoginPage() {
                 onSubmit={(event) => void handleSubmit(event)}
                 className="mt-6 space-y-4"
             >
-                <FormField
-                    label="Email"
-                    htmlFor="login-email"
-                    error={fieldErrors.email?.[0]}
-                    errorId="login-email-error"
-                >
+                <FormField label="Email" htmlFor="login-email" error={fieldErrors.email?.[0]}>
                     <input
                         id="login-email"
                         name="email"
@@ -96,19 +91,19 @@ export function LoginPage() {
                     label="Password"
                     htmlFor="login-password"
                     error={fieldErrors.password?.[0]}
-                    errorId="login-password-error"
                 >
                     <PasswordInput
                         id="login-password"
                         name="password"
                         value={password}
                         autoComplete="current-password"
-                        enterKeyHint="done"
                         showPassword={showPassword}
-                        invalid={Boolean(fieldErrors.password?.[0])}
-                        describedBy={fieldErrors.password?.[0] ? 'login-password-error' : undefined}
-                        onChange={(value) => {
-                            setPassword(value);
+                        aria-invalid={Boolean(fieldErrors.password?.[0])}
+                        aria-describedby={
+                            fieldErrors.password?.[0] ? 'login-password-error' : undefined
+                        }
+                        onChange={(event) => {
+                            setPassword(event.target.value);
                             clearFieldError('password');
                         }}
                         onToggleVisibility={() => setShowPassword((prev) => !prev)}

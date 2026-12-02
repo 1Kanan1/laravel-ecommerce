@@ -1,50 +1,28 @@
+import type { ComponentPropsWithoutRef } from 'react';
 import { EyeIcon, EyeOffIcon } from './Icons';
 import { inputVariants } from './variants';
 
-interface PasswordInputProps {
-    id: string;
-    name: string;
-    value: string;
-    autoComplete: 'current-password' | 'new-password';
-    enterKeyHint?: 'next' | 'done';
-    minLength?: number;
-    required?: boolean;
+interface PasswordInputProps extends Omit<ComponentPropsWithoutRef<'input'>, 'type'> {
     showPassword: boolean;
-    invalid?: boolean;
-    describedBy?: string;
-    onChange: (value: string) => void;
     onToggleVisibility: () => void;
 }
 
 export function PasswordInput({
-    id,
-    name,
-    value,
-    autoComplete,
-    enterKeyHint = 'done',
-    minLength,
-    required = true,
     showPassword,
-    invalid = false,
-    describedBy,
-    onChange,
     onToggleVisibility,
+    required = true,
+    enterKeyHint = 'done',
+    className,
+    ...inputProps
 }: PasswordInputProps) {
     return (
         <div className="relative">
             <input
-                id={id}
-                name={name}
+                {...inputProps}
                 type={showPassword ? 'text' : 'password'}
-                autoComplete={autoComplete}
-                enterKeyHint={enterKeyHint}
-                minLength={minLength}
                 required={required}
-                aria-invalid={invalid ? 'true' : 'false'}
-                aria-describedby={describedBy}
-                value={value}
-                onChange={(event) => onChange(event.target.value)}
-                className={inputVariants({ class: 'pr-10' })}
+                enterKeyHint={enterKeyHint}
+                className={inputVariants({ class: `pr-10 ${className ?? ''}`.trim() })}
             />
             <button
                 type="button"
