@@ -1,6 +1,7 @@
+import { motion } from 'motion/react';
+import { useState } from 'react';
 import type { Category, PaginationMeta } from '@/shared/types/api';
-import { CatalogSearchForm } from './CatalogSearchForm';
-import { CategoryFilterPills } from './CategoryFilterPills';
+import { CloseIcon, SearchIcon } from '@/shared/ui/Icons';
 
 interface CatalogToolbarProps {
     categories: Category[];
@@ -21,7 +22,15 @@ export function CatalogToolbar({
     onClearSearch,
     onSelectCategory,
 }: CatalogToolbarProps) {
+    const [draft, setDraft] = useState(searchQuery);
+    const [syncedQuery, setSyncedQuery] = useState(searchQuery);
+    if (syncedQuery !== searchQuery) {
+        setSyncedQuery(searchQuery);
+        setDraft(searchQuery);
+    }
+
     const activeCategory = categories.find((cat) => cat.slug === categorySlug);
+    const tabs = [{ id: 0, slug: '', name: 'All' }, ...categories];
 
     return (
         <>
@@ -38,18 +47,78 @@ export function CatalogToolbar({
                     </p>
                 </div>
 
-                <CatalogSearchForm
-                    query={searchQuery}
-                    onSubmit={onSearch}
-                    onClear={onClearSearch}
-                />
+                <form
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        onSearch(draft);
+                    }}
+                    className="flex w-full gap-2 md:w-auto"
+                >
+                    <label htmlFor="catalog-search" className="sr-only">
+                        Search products
+                    </label>
+                    <div className="relative flex-1 md:w-64">
+                        <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-ink-muted" />
+                        <input
+                            id="catalog-search"
+                            name="search"
+                            type="text"
+                            enterKeyHint="search"
+                            value={draft}
+                            onChange={(event) => setDraft(event.target.value)}
+                            placeholder="Filter catalog…"
+                            className="w-full rounded-full border border-ink/14 bg-white py-2 pr-8 pl-9 text-sm text-ink placeholder:text-ink-subtle focus:border-accent focus:outline-none"
+                        />
+                        {(draft || searchQuery) && (
+                            <button
+                                type="button"
+                                aria-label="Clear search"
+                                onClick={() => {
+                                    setDraft('');
+                                    onClearSearch();
+                                }}
+                                className="absolute top-1/2 right-2.5 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-muted hover:bg-paper-alt hover:text-ink"
+                            >
+                                <CloseIcon className="size-3.5" />
+                            </button>
+                        )}
+                    </div>
+                    <button
+                        type="submit"
+                        className="cursor-pointer rounded-full border border-ink/14 bg-paper-alt px-4 py-2 text-sm font-medium text-ink transition-colors hover:border-ink/35 hover:bg-oat"
+                    >
+                        Filter
+                    </button>
+                </form>
             </header>
 
-            <CategoryFilterPills
-                categories={categories}
-                activeSlug={categorySlug}
-                onSelect={onSelectCategory}
-            />
+            <div className="mt-5 flex flex-wrap items-center gap-1.5">
+                {tabs.map((tab) => {
+                    const selected = tab.slug === categorySlug;
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => onSelectCategory(tab.slug)}
+                            className={`relative isolate cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                                selected
+                                    ? 'text-paper'
+                                    : 'border border-ink/12 bg-white text-ink-muted hover:border-ink/30 hover:text-ink'
+                            }`}
+                        >
+                            {selected && (
+                                <motion.span
+                                    layoutId="catalog-filter-pill"
+                                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                                    className="absolute inset-0 z-0 rounded-full bg-ink"
+                                />
+                            )}
+                            <span className="relative z-10">{tab.name}</span>
+                        </button>
+                    );
+                })}
+            </div>
         </>
     );
 }
