@@ -1,6 +1,7 @@
 import type { Category } from '@/shared/types/api';
 import { DataTable } from '@/shared/ui/DataTable';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { TableRowActions } from '../TableRowActions';
 
 interface AdminCategoriesTableProps {
     categories: Category[];
@@ -42,46 +43,31 @@ export function AdminCategoriesTable({
                 </>
             }
         >
-            {categories.map((category) => {
-                const isDeleting = deletingKey === `category-${category.id}`;
-                return (
-                    <tr key={category.id} className="hover:bg-paper">
-                        <th scope="row" className="font-medium text-ink">
-                            {category.name}
-                        </th>
-                        <td data-label="Slug" className="font-mono text-xs text-ink-muted">
-                            {category.slug}
-                        </td>
-                        <td
-                            data-label="Active products"
-                            className="font-mono tabular-nums text-right text-ink"
-                        >
-                            {category.products_count ?? 0}
-                        </td>
-                        <td data-label="Actions" className="text-right">
-                            <div className="inline-flex items-center gap-3">
-                                <button
-                                    type="button"
-                                    aria-label={`Edit ${category.name}`}
-                                    onClick={() => onEdit(category)}
-                                    className="font-medium text-accent hover:underline"
-                                >
-                                    Edit
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-label={`Delete ${category.name}`}
-                                    disabled={Boolean(deletingKey)}
-                                    onClick={() => onDelete(category)}
-                                    className="text-ink-muted hover:text-danger hover:underline disabled:cursor-not-allowed disabled:opacity-45"
-                                >
-                                    {isDeleting ? 'Deleting…' : 'Delete'}
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                );
-            })}
+            {categories.map((category) => (
+                <tr key={category.id} className="hover:bg-paper">
+                    <th scope="row" className="font-medium text-ink">
+                        {category.name}
+                    </th>
+                    <td data-label="Slug" className="font-mono text-xs text-ink-muted">
+                        {category.slug}
+                    </td>
+                    <td
+                        data-label="Active products"
+                        className="font-mono tabular-nums text-right text-ink"
+                    >
+                        {category.products_count ?? 0}
+                    </td>
+                    <td data-label="Actions" className="text-right">
+                        <TableRowActions
+                            itemName={category.name}
+                            deleting={deletingKey === `category-${category.id}`}
+                            deleteDisabled={Boolean(deletingKey)}
+                            onEdit={() => onEdit(category)}
+                            onDelete={() => onDelete(category)}
+                        />
+                    </td>
+                </tr>
+            ))}
         </DataTable>
     );
 }

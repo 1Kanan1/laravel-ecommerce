@@ -6,8 +6,9 @@ import type { Order, ResourceResponse } from '@/shared/types/api';
 import { DataTable } from '@/shared/ui/DataTable';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { ArrowLeftIcon } from '@/shared/ui/Icons';
-import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
-import { orderStatusTone } from './OrdersPage';
+import { Skeleton } from '@/shared/ui/Skeleton';
+import { buttonVariants } from '@/shared/ui/variants';
+import { OrderStatusBadge } from './OrderStatusBadge';
 
 export function OrderDetailPage() {
     const { orderId } = useParams<{ orderId: string }>();
@@ -54,8 +55,8 @@ export function OrderDetailPage() {
     if (loading) {
         return (
             <div className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
-                <div className="h-8 w-40 animate-pulse rounded bg-oat" />
-                <div className="mt-6 h-48 animate-pulse rounded-2xl bg-oat" />
+                <Skeleton className="h-8 w-40 rounded bg-oat" />
+                <Skeleton className="mt-6 h-48 rounded-2xl bg-oat" />
             </div>
         );
     }
@@ -94,15 +95,7 @@ export function OrderDetailPage() {
                     </h1>
                     <p className="mt-1 text-sm text-ink-muted">{formatDate(order.created_at)}</p>
                 </div>
-                <span
-                    className={badgeVariants({
-                        tone: orderStatusTone(order.status),
-                        capitalize: true,
-                        class: 'px-3 py-1 text-xs',
-                    })}
-                >
-                    {order.status}
-                </span>
+                <OrderStatusBadge status={order.status} className="px-3 py-1 text-xs" />
             </div>
 
             <DataTable

@@ -4,6 +4,8 @@ import { useAuth } from '@/features/auth/AuthContext';
 import type { Category, Product } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { PaginationBar } from '@/shared/ui/PaginationBar';
+import { Skeleton } from '@/shared/ui/Skeleton';
 import { buttonVariants } from '@/shared/ui/variants';
 import { AdminHeader } from './AdminHeader';
 import { AdminTabs, type AdminTab } from './AdminTabs';
@@ -45,8 +47,8 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
         return (
             <div className="min-h-[60vh] bg-paper-alt px-4 py-10 sm:px-6">
                 <div className="mx-auto max-w-6xl space-y-4">
-                    <div className="h-8 w-48 animate-pulse rounded bg-line" />
-                    <div className="h-64 animate-pulse rounded-2xl bg-white" />
+                    <Skeleton className="h-8 w-48 rounded bg-line" />
+                    <Skeleton className="h-64 rounded-2xl bg-white" />
                 </div>
             </div>
         );
@@ -129,15 +131,25 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
 
                 <div id={panelId} role="tabpanel" aria-labelledby={`admin-tab-${tab}`}>
                     {tab === 'products' ? (
-                        <AdminProductsTable
-                            products={catalog.products}
-                            meta={catalog.productsMeta}
-                            loading={catalog.loadingProducts}
-                            deletingKey={catalog.deletingKey}
-                            onPageChange={catalog.setPage}
-                            onEdit={openProductModal}
-                            onDelete={(product) => setPendingDelete({ kind: 'product', item: product })}
-                        />
+                        <>
+                            <AdminProductsTable
+                                products={catalog.products}
+                                loading={catalog.loadingProducts}
+                                deletingKey={catalog.deletingKey}
+                                onEdit={openProductModal}
+                                onDelete={(product) =>
+                                    setPendingDelete({ kind: 'product', item: product })
+                                }
+                            />
+                            {catalog.productsMeta && (
+                                <PaginationBar
+                                    label="Admin products pagination"
+                                    meta={catalog.productsMeta}
+                                    onPageChange={catalog.setPage}
+                                    className="mt-5"
+                                />
+                            )}
+                        </>
                     ) : (
                         <AdminCategoriesTable
                             categories={categories}

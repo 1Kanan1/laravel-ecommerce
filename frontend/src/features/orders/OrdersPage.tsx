@@ -7,17 +7,9 @@ import type { Order, PaginatedResponse } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { DataTable } from '@/shared/ui/DataTable';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
-
-const ORDER_STATUS_TONE: Record<Order['status'], 'moss' | 'danger' | 'neutral'> = {
-    paid: 'moss',
-    cancelled: 'danger',
-    pending: 'neutral',
-};
-
-export function orderStatusTone(status: Order['status']): 'moss' | 'danger' | 'neutral' {
-    return ORDER_STATUS_TONE[status];
-}
+import { TableSkeleton } from '@/shared/ui/Skeleton';
+import { buttonVariants } from '@/shared/ui/variants';
+import { OrderStatusBadge } from './OrderStatusBadge';
 
 export function OrdersPage() {
     const { user, loading: authLoading } = useAuth();
@@ -88,11 +80,7 @@ export function OrdersPage() {
             {error && <AlertBanner message={error} className="mt-6" />}
 
             {loading ? (
-                <div className="mt-8 space-y-3">
-                    {Array.from({ length: 3 }).map((_, idx) => (
-                        <div key={idx} className="h-14 animate-pulse rounded-xl bg-oat" />
-                    ))}
-                </div>
+                <TableSkeleton rows={3} rowHeight="h-14" className="mt-8" />
             ) : orders.length === 0 ? (
                 <EmptyState
                     className="mt-8"
@@ -135,14 +123,7 @@ export function OrdersPage() {
                                 {formatDate(order.created_at)}
                             </td>
                             <td data-label="Status">
-                                <span
-                                    className={badgeVariants({
-                                        tone: orderStatusTone(order.status),
-                                        capitalize: true,
-                                    })}
-                                >
-                                    {order.status}
-                                </span>
+                                <OrderStatusBadge status={order.status} />
                             </td>
                             <td data-label="Items" className="font-mono tabular-nums text-ink-muted">
                                 {order.items.reduce((sum, item) => sum + item.quantity, 0)}
