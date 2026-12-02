@@ -8,8 +8,16 @@ import {
     type ReactNode,
 } from 'react';
 import { useAuth } from '@/features/auth/AuthContext';
-import { apiRequest, ensureCsrfCookie, isAbortError } from '@/shared/api/client';
-import type { Cart, Order, Product, ResourceResponse } from '@/shared/types/api';
+import { isAbortError } from '@/shared/api/client';
+import type { Cart, Order, Product } from '@/shared/types/api';
+import {
+    addServerCartItem,
+    fetchServerCart,
+    mergeGuestEntries,
+    removeServerCartItem,
+    submitServerOrder,
+    updateServerCartItem,
+} from './cartApi';
 import {
     addGuestEntry,
     clearGuestEntries,
@@ -52,60 +60,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
         function applyGuestUpdate(nextEntries: GuestCartEntry[], openAfter = false) {
             saveGuestEntries(nextEntries);
             setCart(toGuestCart(nextEntries));
-            if (openAfter) {
-                setDrawerOpen(true);
-            }
+            if (openAfter) setDrawerOpen(true);
         }
 
-        async function runServerMutation<T>(action: () => Promise<T>): Promise<T> {
+        async function runMutation<T>(task: () => Promise<T>): Promise<T> {
             setMutating(true);
             try {
-                return await action();
+                return await task();
             } finally {
                 setMutating(false);
             }
         }
 
         function syncGuestCart(): Promise<Cart | null> {
-            if (syncPromiseRef.current) {
-                return syncPromiseRef.current;
-            }
+            if (syncPromiseRef.current) return syncPromiseRef.current;
 
             const task = (async (): Promise<Cart | null> => {
                 const guestEntries = loadGuestEntries();
                 if (guestEntries.length === 0) {
-                    const response = await apiRequest<ResourceResponse<Cart>>('/api/cart');
-                    setCart(response.data);
-                    return response.data;
+                    const serverCart = await fetchServerCart();
+                    setCart(serverCart);
+                    return serverCart;
                 }
 
-                return runServerMutation(async () => {
-                    await ensureCsrfCookie();
-                    let latestCart: Cart | null = null;
-                    for (const entry of guestEntries) {
-                        try {
-                            const response = await apiRequest<ResourceResponse<Cart>>(
-                                '/api/cart/items',
-                                {
-                                    method: 'POST',
-                                    body: JSON.stringify({
-                                        product_id: entry.product.id,
-                                        quantity: entry.quantity,
-                                    }),
-                                },
-                            );
-                            latestCart = response.data;
-                        } catch {
-                            continue;
-                        }
-                    }
+                return runMutation(async () => {
+                    const merged = await mergeGuestEntries(guestEntries);
                     clearGuestEntries();
-                    if (!latestCart) {
-                        const response = await apiRequest<ResourceResponse<Cart>>('/api/cart');
-                        latestCart = response.data;
-                    }
-                    setCart(latestCart);
-                    return latestCart;
+                    setCart(merged);
+                    return merged;
                 });
             })();
 
@@ -121,14 +103,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 applyGuestUpdate(addGuestEntry(loadGuestEntries(), product, quantity), true);
                 return;
             }
-
-            await runServerMutation(async () => {
-                const response = await apiRequest<ResourceResponse<Cart>>('/api/cart/items', {
-                    method: 'POST',
-                    csrf: true,
-                    body: JSON.stringify({ product_id: product.id, quantity }),
-                });
-                setCart(response.data);
+            await runMutation(async () => {
+                setCart(await addServerCartItem(product.id, quantity));
                 setDrawerOpen(true);
             });
         }
@@ -138,17 +114,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 applyGuestUpdate(updateGuestEntry(loadGuestEntries(), cartItemId, quantity));
                 return;
             }
-
-            await runServerMutation(async () => {
-                const response = await apiRequest<ResourceResponse<Cart>>(
-                    `/api/cart/items/${cartItemId}`,
-                    {
-                        method: 'PATCH',
-                        csrf: true,
-                        body: JSON.stringify({ quantity }),
-                    },
-                );
-                setCart(response.data);
+            await runMutation(async () => {
+                setCart(await updateServerCartItem(cartItemId, quantity));
             });
         }
 
@@ -157,27 +124,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
                 applyGuestUpdate(updateGuestEntry(loadGuestEntries(), cartItemId, 0));
                 return;
             }
-
-            await runServerMutation(async () => {
-                const response = await apiRequest<ResourceResponse<Cart>>(
-                    `/api/cart/items/${cartItemId}`,
-                    { method: 'DELETE', csrf: true },
-                );
-                setCart(response.data);
+            await runMutation(async () => {
+                setCart(await removeServerCartItem(cartItemId));
             });
         }
 
         async function checkout(): Promise<Order> {
             setCheckingOut(true);
             try {
-                const response = await apiRequest<ResourceResponse<Order>>('/api/orders', {
-                    method: 'POST',
-                    csrf: true,
-                });
+                const order = await submitServerOrder();
                 setDrawerOpen(false);
-                const nextCart = await apiRequest<ResourceResponse<Cart>>('/api/cart');
-                setCart(nextCart.data);
-                return response.data;
+                setCart(await fetchServerCart());
+                return order;
             } finally {
                 setCheckingOut(false);
             }
@@ -207,12 +165,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
             return () => controller.abort();
         }
 
-        apiRequest<ResourceResponse<Cart>>('/api/cart', { signal: controller.signal })
-            .then((response) => setCart(response.data))
+        fetchServerCart(controller.signal)
+            .then(setCart)
             .catch((err) => {
-                if (!isAbortError(err)) {
-                    setCart(null);
-                }
+                if (!isAbortError(err)) setCart(null);
             });
 
         return () => controller.abort();

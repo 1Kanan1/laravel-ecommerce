@@ -4,12 +4,12 @@ import { useAuth } from '@/features/auth/AuthContext';
 import type { Category, Product } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { ModalDialog } from '@/shared/ui/ModalDialog';
 import { buttonVariants } from '@/shared/ui/variants';
-import { AdminCategoriesTable } from './categories/AdminCategoriesTable';
-import { CategoryFormModal } from './categories/CategoryFormModal';
 import { AdminHeader } from './AdminHeader';
 import { AdminTabs, type AdminTab } from './AdminTabs';
+import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
+import { AdminCategoriesTable } from './categories/AdminCategoriesTable';
+import { CategoryFormModal } from './categories/CategoryFormModal';
 import { AdminProductsTable } from './products/AdminProductsTable';
 import { ProductFormModal } from './products/ProductFormModal';
 import { useAdminCatalog } from './useAdminCatalog';
@@ -127,11 +127,7 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
                     <AlertBanner message={catalog.bannerError} className="mt-5" />
                 )}
 
-                <div
-                    id={panelId}
-                    role="tabpanel"
-                    aria-labelledby={`admin-tab-${tab}`}
-                >
+                <div id={panelId} role="tabpanel" aria-labelledby={`admin-tab-${tab}`}>
                     {tab === 'products' ? (
                         <AdminProductsTable
                             products={catalog.products}
@@ -184,39 +180,14 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
                 }}
             />
 
-            <ModalDialog open={Boolean(pendingDelete)} onClose={() => setPendingDelete(null)}>
-                <ModalDialog.Header
-                    title={
-                        pendingDelete?.kind === 'category' ? 'Delete category?' : 'Delete product?'
-                    }
-                    closeLabel="Close delete confirmation"
-                />
-                <ModalDialog.Body>
-                    <p className="text-sm text-ink-muted">
-                        Permanently remove{' '}
-                        <span className="font-medium text-ink">{pendingDelete?.item.name}</span>?
-                        This action cannot be undone.
-                    </p>
-                </ModalDialog.Body>
-                <ModalDialog.Footer className="flex justify-end gap-2">
-                    <button
-                        type="button"
-                        data-autofocus=""
-                        onClick={() => setPendingDelete(null)}
-                        className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        type="button"
-                        disabled={Boolean(catalog.deletingKey)}
-                        onClick={() => void confirmDelete()}
-                        className={buttonVariants({ variant: 'accent', size: 'sm' })}
-                    >
-                        Delete
-                    </button>
-                </ModalDialog.Footer>
-            </ModalDialog>
+            <ConfirmDeleteDialog
+                open={Boolean(pendingDelete)}
+                itemKind={pendingDelete?.kind ?? 'product'}
+                itemName={pendingDelete?.item.name ?? ''}
+                deleting={Boolean(catalog.deletingKey)}
+                onCancel={() => setPendingDelete(null)}
+                onConfirm={() => void confirmDelete()}
+            />
         </div>
     );
 }
