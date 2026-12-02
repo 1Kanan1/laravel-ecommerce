@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 
 export const PRIMARY_NAV_ITEMS = [
     { to: '/', label: 'Catalog' },
@@ -15,11 +15,9 @@ export function isPrimaryNavActive(to: string, pathname: string): boolean {
     return pathname === to;
 }
 
-interface HeaderNavLinksProps {
-    pathname: string;
-}
+export function HeaderNavLinks() {
+    const { pathname } = useLocation();
 
-export function HeaderNavLinks({ pathname }: HeaderNavLinksProps) {
     return (
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             {PRIMARY_NAV_ITEMS.map((item) => {

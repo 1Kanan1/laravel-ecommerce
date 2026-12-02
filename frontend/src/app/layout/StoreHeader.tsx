@@ -1,7 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
-import { useCart } from '@/features/cart/CartContext';
 import { CloseIcon, MenuIcon } from '@/shared/ui/Icons';
 import { AnnouncementBar } from './AnnouncementBar';
 import { HeaderActions } from './HeaderActions';
@@ -13,16 +12,15 @@ interface StoreHeaderProps {
 }
 
 export function StoreHeader({ onOpenCommand }: StoreHeaderProps) {
-    const { user, logout } = useAuth();
-    const { cart, openDrawer } = useCart();
-    const location = useLocation();
+    const { logout } = useAuth();
+    const { pathname } = useLocation();
     const navigate = useNavigate();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const mobileNavId = useId();
 
     useEffect(() => {
         setMobileMenuOpen(false);
-    }, [location.pathname]);
+    }, [pathname]);
 
     async function handleLogout() {
         try {
@@ -70,23 +68,17 @@ export function StoreHeader({ onOpenCommand }: StoreHeaderProps) {
                     </Link>
                 </div>
 
-                <HeaderNavLinks pathname={location.pathname} />
+                <HeaderNavLinks />
 
                 <HeaderActions
-                    user={user}
-                    pathname={location.pathname}
-                    itemCount={cart?.total_items ?? 0}
                     onOpenCommand={onOpenCommand}
                     onLogout={() => void handleLogout()}
-                    onOpenCart={openDrawer}
                 />
             </div>
 
             <MobileNavDrawer
                 id={mobileNavId}
                 open={mobileMenuOpen}
-                pathname={location.pathname}
-                user={user}
                 onClose={() => setMobileMenuOpen(false)}
                 onLogout={() => void handleLogout()}
             />

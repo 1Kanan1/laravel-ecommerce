@@ -1,25 +1,20 @@
 import { motion } from 'motion/react';
-import { Link } from 'react-router';
-import type { User } from '@/shared/types/api';
+import { Link, useLocation } from 'react-router';
+import { useAuth } from '@/features/auth/AuthContext';
+import { useCart } from '@/features/cart/CartContext';
 import { BagIcon, SearchIcon, UserIcon } from '@/shared/ui/Icons';
 
 interface HeaderActionsProps {
-    user: User | null;
-    pathname: string;
-    itemCount: number;
     onOpenCommand: () => void;
     onLogout: () => void;
-    onOpenCart: () => void;
 }
 
-export function HeaderActions({
-    user,
-    pathname,
-    itemCount,
-    onOpenCommand,
-    onLogout,
-    onOpenCart,
-}: HeaderActionsProps) {
+export function HeaderActions({ onOpenCommand, onLogout }: HeaderActionsProps) {
+    const { user } = useAuth();
+    const { cart, openDrawer } = useCart();
+    const { pathname } = useLocation();
+    const itemCount = cart?.total_items ?? 0;
+
     return (
         <div className="flex items-center gap-2 sm:gap-2.5">
             <button
@@ -80,17 +75,14 @@ export function HeaderActions({
             <motion.button
                 type="button"
                 whileTap={{ scale: 0.96 }}
-                onClick={onOpenCart}
+                onClick={openDrawer}
                 aria-label={`Shopping cart with ${itemCount} items`}
                 className="relative inline-flex items-center gap-2 rounded-full bg-ink px-3.5 py-1.5 text-sm font-medium text-paper transition-colors hover:bg-ink-hover"
             >
                 <BagIcon className="size-3.5" />
                 <span className="font-mono tabular-nums text-xs">{itemCount}</span>
                 {itemCount > 0 && (
-                    <span
-                        aria-hidden="true"
-                        className="size-1.5 rounded-full bg-accent"
-                    />
+                    <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
                 )}
             </motion.button>
         </div>

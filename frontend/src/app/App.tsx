@@ -1,6 +1,8 @@
 import { MotionConfig } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { Link, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
+import { NotFoundPage } from '@/app/layout/NotFoundPage';
+import { StoreFooter } from '@/app/layout/StoreFooter';
 import { StoreHeader } from '@/app/layout/StoreHeader';
 import { AdminPage } from '@/features/admin/AdminPage';
 import { AuthProvider } from '@/features/auth/AuthContext';
@@ -25,9 +27,7 @@ async function fetchCategories(signal?: AbortSignal): Promise<Category[] | null>
         });
         return response.data;
     } catch (err) {
-        if (!isAbortError(err)) {
-            return null;
-        }
+        if (!isAbortError(err)) return null;
         return null;
     }
 }
@@ -101,39 +101,11 @@ function StoreShell() {
                             />
                         }
                     />
-                    <Route
-                        path="*"
-                        element={
-                            <div className="mx-auto max-w-2xl px-4 py-20 text-center sm:px-6">
-                                <h1 className="text-3xl font-normal tracking-[-0.03em] text-ink">
-                                    Page not found
-                                </h1>
-                                <Link
-                                    to="/"
-                                    className="mt-6 inline-block rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper"
-                                >
-                                    Return to store
-                                </Link>
-                            </div>
-                        }
-                    />
+                    <Route path="*" element={<NotFoundPage />} />
                 </Routes>
             </main>
 
-            <footer className="border-t border-ink/10 bg-paper-alt px-4 py-8 text-xs text-ink-muted sm:px-6">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-                    <span className="inline-flex items-center gap-2 font-medium tracking-[-0.02em] text-ink">
-                        <span
-                            aria-hidden="true"
-                            className="size-1.5 rounded-full bg-accent"
-                        />
-                        Northloom
-                    </span>
-                    <span className="font-mono text-[11px]">
-                        Laravel 13 JSON API · React 19 · Motion
-                    </span>
-                </div>
-            </footer>
+            <StoreFooter />
 
             <CartDrawer />
             <CommandPalette

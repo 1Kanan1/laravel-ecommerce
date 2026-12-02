@@ -1,26 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useEffectEvent } from 'react';
-import { Link } from 'react-router';
-import type { User } from '@/shared/types/api';
+import { Link, useLocation } from 'react-router';
+import { useAuth } from '@/features/auth/AuthContext';
 import { isPrimaryNavActive, PRIMARY_NAV_ITEMS } from './HeaderNavLinks';
 
 interface MobileNavDrawerProps {
     id: string;
     open: boolean;
-    pathname: string;
-    user: User | null;
     onClose: () => void;
     onLogout: () => void;
 }
 
-export function MobileNavDrawer({
-    id,
-    open,
-    pathname,
-    user,
-    onClose,
-    onLogout,
-}: MobileNavDrawerProps) {
+export function MobileNavDrawer({ id, open, onClose, onLogout }: MobileNavDrawerProps) {
+    const { user } = useAuth();
+    const { pathname } = useLocation();
     const handleEscape = useEffectEvent(onClose);
 
     useEffect(() => {
