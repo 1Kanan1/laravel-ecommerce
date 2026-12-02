@@ -1,4 +1,4 @@
-import { useCallback, useId, useState, type KeyboardEvent } from 'react';
+import { useId, useState, type KeyboardEvent } from 'react';
 import type { Category } from '@/shared/types/api';
 import { SearchIcon } from '@/shared/ui/Icons';
 import { ModalDialog } from '@/shared/ui/ModalDialog';
@@ -16,11 +16,11 @@ export function CommandPalette({ open, categories, onClose }: CommandPaletteProp
     const [query, setQuery] = useState('');
     const [activeIndex, setActiveIndex] = useState(0);
 
-    const handleClose = useCallback(() => {
+    function handleClose() {
         setQuery('');
         setActiveIndex(0);
         onClose();
-    }, [onClose]);
+    }
 
     const { items, loading, error } = useCommandItems({
         open,

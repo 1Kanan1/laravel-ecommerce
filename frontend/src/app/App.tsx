@@ -1,5 +1,5 @@
 import { MotionConfig } from 'motion/react';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router';
 import { StoreHeader } from '@/app/layout/StoreHeader';
 import { AdminPage } from '@/features/admin/AdminPage';
@@ -18,28 +18,31 @@ import { apiRequest, isAbortError } from '@/shared/api/client';
 import { initFormAriaSync } from '@/shared/lib/formValidation';
 import type { Category, ResourceResponse } from '@/shared/types/api';
 
+async function fetchCategories(signal?: AbortSignal): Promise<Category[] | null> {
+    try {
+        const response = await apiRequest<ResourceResponse<Category[]>>('/api/categories', {
+            signal,
+        });
+        return response.data;
+    } catch (err) {
+        if (!isAbortError(err)) {
+            return null;
+        }
+        return null;
+    }
+}
+
 function StoreShell() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [commandOpen, setCommandOpen] = useState(false);
 
-    const loadCategories = useCallback(async (signal?: AbortSignal) => {
-        try {
-            const response = await apiRequest<ResourceResponse<Category[]>>('/api/categories', {
-                signal,
-            });
-            setCategories(response.data);
-        } catch (err) {
-            if (!isAbortError(err)) {
-                return;
-            }
-        }
-    }, []);
-
     useEffect(() => {
         const controller = new AbortController();
-        void loadCategories(controller.signal);
+        void fetchCategories(controller.signal).then((data) => {
+            if (data) setCategories(data);
+        });
         return () => controller.abort();
-    }, [loadCategories]);
+    }, []);
 
     useEffect(() => initFormAriaSync(), []);
 
@@ -54,9 +57,10 @@ function StoreShell() {
         return () => window.removeEventListener('keydown', handleShortcut);
     }, []);
 
-    const openCommand = useCallback(() => setCommandOpen(true), []);
-    const closeCommand = useCallback(() => setCommandOpen(false), []);
-    const reloadCategories = useCallback(() => loadCategories(), [loadCategories]);
+    async function reloadCategories() {
+        const data = await fetchCategories();
+        if (data) setCategories(data);
+    }
 
     return (
         <div className="flex min-h-screen flex-col bg-paper text-ink">
@@ -67,7 +71,7 @@ function StoreShell() {
                 Skip to main content
             </a>
 
-            <StoreHeader onOpenCommand={openCommand} />
+            <StoreHeader onOpenCommand={() => setCommandOpen(true)} />
 
             <main id="main-content" className="flex-1">
                 <Routes>
@@ -76,7 +80,7 @@ function StoreShell() {
                         element={
                             <StorefrontPage
                                 categories={categories}
-                                onOpenCommand={openCommand}
+                                onOpenCommand={() => setCommandOpen(true)}
                             />
                         }
                     />
@@ -135,7 +139,7 @@ function StoreShell() {
             <CommandPalette
                 open={commandOpen}
                 categories={categories}
-                onClose={closeCommand}
+                onClose={() => setCommandOpen(false)}
             />
         </div>
     );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
 import type {
     Category,
@@ -32,74 +32,96 @@ export function useAdminCatalog({ enabled, onCatalogChanged }: UseAdminCatalogOp
 
     const loadControllerRef = useRef<AbortController | null>(null);
 
-    const loadProducts = useCallback(
-        async (targetPage = page) => {
-            if (!enabled) return;
-            loadControllerRef.current?.abort();
-            const controller = new AbortController();
-            loadControllerRef.current = controller;
+    async function fetchProductsPage(targetPage: number) {
+        loadControllerRef.current?.abort();
+        const controller = new AbortController();
+        loadControllerRef.current = controller;
 
-            setLoadingProducts(true);
-            try {
-                const response = await apiRequest<PaginatedResponse<Product>>(
-                    `/api/admin/products?page=${targetPage}`,
-                    { signal: controller.signal },
-                );
-                setProducts(response.data);
-                setProductsMeta(response.meta);
-                setBannerError(null);
-            } catch (err) {
-                if (!isAbortError(err)) {
-                    setBannerError(extractErrorMessage(err, 'Failed to load products.'));
-                }
-            } finally {
-                if (!controller.signal.aborted) {
-                    setLoadingProducts(false);
-                }
-            }
-        },
-        [enabled, page],
-    );
-
-    useEffect(() => {
-        if (!enabled) return;
-        void loadProducts(page);
-        return () => loadControllerRef.current?.abort();
-    }, [enabled, page, loadProducts]);
-
-    async function runSave<T>(options: {
-        url: string;
-        method: 'POST' | 'PUT';
-        payload: unknown;
-        fallbackError: string;
-        setSaving: (saving: boolean) => void;
-        setFieldErrors: (errors: Record<string, string[]>) => void;
-        afterSave: () => Promise<void>;
-    }): Promise<boolean> {
-        options.setSaving(true);
-        options.setFieldErrors({});
-        setBannerError(null);
+        setLoadingProducts(true);
         try {
-            await apiRequest<ResourceResponse<T>>(options.url, {
-                method: options.method,
-                csrf: true,
-                body: JSON.stringify(options.payload),
-            });
-            await options.afterSave();
-            return true;
+            const response = await apiRequest<PaginatedResponse<Product>>(
+                `/api/admin/products?page=${targetPage}`,
+                { signal: controller.signal },
+            );
+            setProducts(response.data);
+            setProductsMeta(response.meta);
+            setBannerError(null);
         } catch (err) {
-            if (err instanceof ApiError && Object.keys(err.errors).length > 0) {
-                options.setFieldErrors(err.errors);
-            } else {
-                setBannerError(extractErrorMessage(err, options.fallbackError));
+            if (!isAbortError(err)) {
+                setBannerError(extractErrorMessage(err, 'Failed to load products.'));
             }
-            return false;
         } finally {
-            options.setSaving(false);
+            if (!controller.signal.aborted) {
+                setLoadingProducts(false);
+            }
         }
     }
 
-    async function runDelete(key: string, url: string, fallbackError: string, afterDelete: () => Promise<void>) {
+    useEffect(() => {
+        if (!enabled) return;
+        void fetchProductsPage(page);
+        return () => loadControllerRef.current?.abort();
+    }, [enabled, page]);
+
+    async function saveProduct(editing: Product | null, payload: ProductPayload): Promise<boolean> {
+        setSavingProduct(true);
+        setProductErrors({});
+        setBannerError(null);
+        try {
+            const url = editing ? `/api/admin/products/${editing.id}` : '/api/admin/products';
+            await apiRequest<ResourceResponse<Product>>(url, {
+                method: editing ? 'PUT' : 'POST',
+                csrf: true,
+                body: JSON.stringify(payload),
+            });
+            await Promise.all([fetchProductsPage(page), onCatalogChanged()]);
+            return true;
+        } catch (err) {
+            if (err instanceof ApiError && Object.keys(err.errors).length > 0) {
+                setProductErrors(err.errors);
+            } else {
+                setBannerError(extractErrorMessage(err, 'Could not save product.'));
+            }
+            return false;
+        } finally {
+            setSavingProduct(false);
+        }
+    }
+
+    async function saveCategory(
+        editing: Category | null,
+        payload: CategoryPayload,
+    ): Promise<boolean> {
+        setSavingCategory(true);
+        setCategoryErrors({});
+        setBannerError(null);
+        try {
+            const url = editing ? `/api/admin/categories/${editing.id}` : '/api/admin/categories';
+            await apiRequest<ResourceResponse<Category>>(url, {
+                method: editing ? 'PUT' : 'POST',
+                csrf: true,
+                body: JSON.stringify(payload),
+            });
+            await onCatalogChanged();
+            return true;
+        } catch (err) {
+            if (err instanceof ApiError && Object.keys(err.errors).length > 0) {
+                setCategoryErrors(err.errors);
+            } else {
+                setBannerError(extractErrorMessage(err, 'Could not save category.'));
+            }
+            return false;
+        } finally {
+            setSavingCategory(false);
+        }
+    }
+
+    async function runDelete(
+        key: string,
+        url: string,
+        fallbackError: string,
+        afterDelete: () => Promise<void>,
+    ): Promise<boolean> {
         if (deletingKey) return false;
         setDeletingKey(key);
         setBannerError(null);
@@ -115,20 +137,6 @@ export function useAdminCatalog({ enabled, onCatalogChanged }: UseAdminCatalogOp
         }
     }
 
-    function saveProduct(editing: Product | null, payload: ProductPayload): Promise<boolean> {
-        return runSave<Product>({
-            url: editing ? `/api/admin/products/${editing.id}` : '/api/admin/products',
-            method: editing ? 'PUT' : 'POST',
-            payload,
-            fallbackError: 'Could not save product.',
-            setSaving: setSavingProduct,
-            setFieldErrors: setProductErrors,
-            afterSave: async () => {
-                await Promise.all([loadProducts(page), onCatalogChanged()]);
-            },
-        });
-    }
-
     function deleteProduct(product: Product): Promise<boolean> {
         const nextPage = products.length === 1 && page > 1 ? page - 1 : page;
         return runDelete(
@@ -140,22 +148,10 @@ export function useAdminCatalog({ enabled, onCatalogChanged }: UseAdminCatalogOp
                     setPage(nextPage);
                     await onCatalogChanged();
                 } else {
-                    await Promise.all([loadProducts(page), onCatalogChanged()]);
+                    await Promise.all([fetchProductsPage(page), onCatalogChanged()]);
                 }
             },
         );
-    }
-
-    function saveCategory(editing: Category | null, payload: CategoryPayload): Promise<boolean> {
-        return runSave<Category>({
-            url: editing ? `/api/admin/categories/${editing.id}` : '/api/admin/categories',
-            method: editing ? 'PUT' : 'POST',
-            payload,
-            fallbackError: 'Could not save category.',
-            setSaving: setSavingCategory,
-            setFieldErrors: setCategoryErrors,
-            afterSave: onCatalogChanged,
-        });
     }
 
     function deleteCategory(category: Category): Promise<boolean> {

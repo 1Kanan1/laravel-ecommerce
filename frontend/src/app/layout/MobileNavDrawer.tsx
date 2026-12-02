@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { Link } from 'react-router';
 import type { User } from '@/shared/types/api';
 import { isPrimaryNavActive, PRIMARY_NAV_ITEMS } from './HeaderNavLinks';
@@ -21,14 +21,16 @@ export function MobileNavDrawer({
     onClose,
     onLogout,
 }: MobileNavDrawerProps) {
+    const handleEscape = useEffectEvent(onClose);
+
     useEffect(() => {
         if (!open) return;
         function onKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') onClose();
+            if (event.key === 'Escape') handleEscape();
         }
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [open, onClose]);
+    }, [open]);
 
     return (
         <AnimatePresence>

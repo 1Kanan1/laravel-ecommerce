@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
@@ -65,61 +65,59 @@ export function useCommandItems({ open, query, categories, onClose }: UseCommand
         };
     }, [open, query]);
 
-    const items = useMemo<CommandItem[]>(() => {
-        const needle = query.trim().toLowerCase();
-        const go = (path: string) => {
-            onClose();
-            navigate(path);
-        };
+    const needle = query.trim().toLowerCase();
+    const go = (path: string) => {
+        onClose();
+        navigate(path);
+    };
 
-        const productItems: CommandItem[] = products.map((product) => ({
-            id: `product-${product.id}`,
-            group: 'Products',
-            title: product.name,
-            meta: `${formatMoney(product.price_cents)} · ${
-                product.stock_quantity > 0 ? `${product.stock_quantity} in stock` : 'Sold out'
-            }`,
-            accent: product.category?.name,
-            onSelect: () => go(`/products/${product.url_slug}`),
+    const productItems: CommandItem[] = products.map((product) => ({
+        id: `product-${product.id}`,
+        group: 'Products',
+        title: product.name,
+        meta: `${formatMoney(product.price_cents)} · ${
+            product.stock_quantity > 0 ? `${product.stock_quantity} in stock` : 'Sold out'
+        }`,
+        accent: product.category?.name,
+        onSelect: () => go(`/products/${product.url_slug}`),
+    }));
+
+    const categoryItems: CommandItem[] = categories
+        .filter((cat) => !needle || cat.name.toLowerCase().includes(needle))
+        .map((cat) => ({
+            id: `cat-${cat.id}`,
+            group: 'Categories',
+            title: cat.name,
+            meta: `${cat.products_count ?? 0} active`,
+            onSelect: () => go(`/?category=${encodeURIComponent(cat.slug)}`),
         }));
 
-        const categoryItems: CommandItem[] = categories
-            .filter((cat) => !needle || cat.name.toLowerCase().includes(needle))
-            .map((cat) => ({
-                id: `cat-${cat.id}`,
-                group: 'Categories',
-                title: cat.name,
-                meta: `${cat.products_count ?? 0} active`,
-                onSelect: () => go(`/?category=${encodeURIComponent(cat.slug)}`),
-            }));
-
-        const navCandidates: CommandItem[] = [
-            { id: 'nav-all', group: 'Navigation', title: 'Browse full catalog', meta: '/', onSelect: () => go('/') },
-            {
-                id: 'nav-cart',
-                group: 'Navigation',
-                title: 'Open shopping cart',
-                meta: 'drawer',
-                onSelect: () => {
-                    onClose();
-                    openDrawer();
-                },
+    const navCandidates: CommandItem[] = [
+        { id: 'nav-all', group: 'Navigation', title: 'Browse full catalog', meta: '/', onSelect: () => go('/') },
+        {
+            id: 'nav-cart',
+            group: 'Navigation',
+            title: 'Open shopping cart',
+            meta: 'drawer',
+            onSelect: () => {
+                onClose();
+                openDrawer();
             },
-            { id: 'nav-orders', group: 'Navigation', title: 'View order receipts', meta: '/orders', onSelect: () => go('/orders') },
-            ...(user?.role === 'admin'
-                ? [{ id: 'nav-admin', group: 'Navigation' as const, title: 'Open store admin console', meta: '/admin', onSelect: () => go('/admin') }]
-                : []),
-            ...(!user
-                ? [{ id: 'nav-login', group: 'Navigation' as const, title: 'Sign in to account', meta: '/login', onSelect: () => go('/login') }]
-                : []),
-        ];
+        },
+        { id: 'nav-orders', group: 'Navigation', title: 'View order receipts', meta: '/orders', onSelect: () => go('/orders') },
+        ...(user?.role === 'admin'
+            ? [{ id: 'nav-admin', group: 'Navigation' as const, title: 'Open store admin console', meta: '/admin', onSelect: () => go('/admin') }]
+            : []),
+        ...(!user
+            ? [{ id: 'nav-login', group: 'Navigation' as const, title: 'Sign in to account', meta: '/login', onSelect: () => go('/login') }]
+            : []),
+    ];
 
-        const navItems = navCandidates.filter(
-            (item) => !needle || item.title.toLowerCase().includes(needle),
-        );
+    const navItems = navCandidates.filter(
+        (item) => !needle || item.title.toLowerCase().includes(needle),
+    );
 
-        return [...productItems, ...categoryItems, ...navItems];
-    }, [products, categories, query, user, navigate, onClose, openDrawer]);
+    const items = [...productItems, ...categoryItems, ...navItems];
 
     return { items, loading, error };
 }

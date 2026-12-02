@@ -3,7 +3,6 @@ import {
     useContext,
     useEffect,
     useId,
-    useMemo,
     useRef,
     type PointerEvent,
     type ReactNode,
@@ -73,8 +72,6 @@ function ModalDialogRoot({
         }
     }, [open]);
 
-    const contextValue = useMemo(() => ({ titleId, onClose }), [titleId, onClose]);
-
     function isOutside(event: PointerEvent<HTMLDialogElement>): boolean {
         const dialog = dialogRef.current;
         if (!dialog) return false;
@@ -90,7 +87,7 @@ function ModalDialogRoot({
     const useLightDismissFallback = lightDismiss && !SUPPORTS_NATIVE_CLOSED_BY;
 
     return (
-        <ModalDialogContext value={contextValue}>
+        <ModalDialogContext value={{ titleId, onClose }}>
             <dialog
                 ref={dialogRef}
                 className={DIALOG_VARIANT_CLASS[variant]}
