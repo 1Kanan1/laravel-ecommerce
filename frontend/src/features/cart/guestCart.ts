@@ -11,30 +11,27 @@ export interface GuestCartEntry {
 function isValidGuestEntry(item: unknown): item is GuestCartEntry {
     if (typeof item !== 'object' || item === null) return false;
     const candidate = item as Partial<GuestCartEntry>;
-    const product = candidate.product as Partial<Product> | undefined;
+    const p = candidate.product as Partial<Product> | undefined;
 
     return (
-        typeof candidate.quantity === 'number' &&
         Number.isInteger(candidate.quantity) &&
-        candidate.quantity > 0 &&
-        typeof product === 'object' &&
-        product !== null &&
-        typeof product.id === 'number' &&
-        typeof product.name === 'string' &&
-        typeof product.slug === 'string' &&
-        typeof product.url_slug === 'string' &&
-        typeof product.price_cents === 'number' &&
-        typeof product.stock_quantity === 'number'
+        (candidate.quantity as number) > 0 &&
+        typeof p === 'object' &&
+        p !== null &&
+        typeof p.id === 'number' &&
+        typeof p.name === 'string' &&
+        typeof p.slug === 'string' &&
+        typeof p.url_slug === 'string' &&
+        typeof p.price_cents === 'number' &&
+        typeof p.stock_quantity === 'number'
     );
 }
 
 export function loadGuestEntries(): GuestCartEntry[] {
     try {
         const raw = window.localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [];
-        const parsed: unknown = JSON.parse(raw);
-        if (!Array.isArray(parsed)) return [];
-        return parsed.filter(isValidGuestEntry);
+        const parsed: unknown = raw ? JSON.parse(raw) : null;
+        return Array.isArray(parsed) ? parsed.filter(isValidGuestEntry) : [];
     } catch {
         return [];
     }
@@ -42,19 +39,8 @@ export function loadGuestEntries(): GuestCartEntry[] {
 
 export function saveGuestEntries(entries: GuestCartEntry[]): void {
     try {
-        if (entries.length === 0) {
-            window.localStorage.removeItem(STORAGE_KEY);
-        } else {
-            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-        }
-    } catch {
-        return;
-    }
-}
-
-export function clearGuestEntries(): void {
-    try {
-        window.localStorage.removeItem(STORAGE_KEY);
+        if (entries.length === 0) window.localStorage.removeItem(STORAGE_KEY);
+        else window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
     } catch {
         return;
     }
@@ -76,6 +62,15 @@ export function toGuestCart(entries: GuestCartEntry[]): Cart {
     };
 }
 
+function assertStock(product: Product, quantity: number) {
+    if (quantity > product.stock_quantity) {
+        throw new ApiError(
+            `Only ${product.stock_quantity} left in stock for ${product.name}.`,
+            422,
+        );
+    }
+}
+
 export function addGuestEntry(
     entries: GuestCartEntry[],
     product: Product,
@@ -87,21 +82,13 @@ export function addGuestEntry(
 
     const existing = entries.find((entry) => entry.product.id === product.id);
     const nextQty = (existing?.quantity ?? 0) + quantity;
+    assertStock(product, nextQty);
 
-    if (nextQty > product.stock_quantity) {
-        throw new ApiError(
-            `Only ${product.stock_quantity} left in stock for ${product.name}.`,
-            422,
-        );
-    }
-
-    if (existing) {
-        return entries.map((entry) =>
-            entry.product.id === product.id ? { product, quantity: nextQty } : entry,
-        );
-    }
-
-    return [...entries, { product, quantity: nextQty }];
+    return existing
+        ? entries.map((entry) =>
+              entry.product.id === product.id ? { product, quantity: nextQty } : entry,
+          )
+        : [...entries, { product, quantity: nextQty }];
 }
 
 export function updateGuestEntry(
@@ -111,17 +98,8 @@ export function updateGuestEntry(
 ): GuestCartEntry[] {
     const existing = entries.find((entry) => entry.product.id === productId);
     if (!existing) return entries;
-
-    if (quantity < 1) {
-        return entries.filter((entry) => entry.product.id !== productId);
-    }
-
-    if (quantity > existing.product.stock_quantity) {
-        throw new ApiError(
-            `Only ${existing.product.stock_quantity} left in stock for ${existing.product.name}.`,
-            422,
-        );
-    }
+    if (quantity < 1) return entries.filter((entry) => entry.product.id !== productId);
+    assertStock(existing.product, quantity);
 
     return entries.map((entry) =>
         entry.product.id === productId ? { ...entry, quantity } : entry,

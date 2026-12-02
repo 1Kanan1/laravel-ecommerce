@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { AuthCard } from '@/shared/ui/AuthCard';
-import { FormField } from '@/shared/ui/FormField';
+import { fieldA11yProps, FormField } from '@/shared/ui/FormField';
 import { PasswordInput } from '@/shared/ui/PasswordInput';
 import { buttonVariants, inputVariants } from '@/shared/ui/variants';
 import { useAuth } from './AuthContext';
@@ -9,10 +9,12 @@ import { EMAIL_PATTERN, useAuthSubmit } from './useAuthSubmit';
 
 export function RegisterPage() {
     const { register } = useAuth();
-    const [name, setName] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const [passwordConfirmation, setPasswordConfirmation] = useState('');
+    const [form, setForm] = useState({
+        name: '',
+        email: '',
+        password: '',
+        password_confirmation: '',
+    });
     const [showPassword, setShowPassword] = useState(false);
 
     const { wantsCheckout, submitting, fieldErrors, generalError, clearFieldError, handleSubmit } =
@@ -20,34 +22,32 @@ export function RegisterPage() {
             fallbackError: 'Unable to create account right now.',
             validate: () => {
                 const errors: Record<string, string[]> = {};
-                if (!name.trim()) {
-                    errors.name = ['Name is required.'];
-                }
-                if (!email.trim()) {
-                    errors.email = ['Email is required.'];
-                } else if (!EMAIL_PATTERN.test(email.trim())) {
+                if (!form.name.trim()) errors.name = ['Name is required.'];
+                if (!form.email.trim()) errors.email = ['Email is required.'];
+                else if (!EMAIL_PATTERN.test(form.email.trim()))
                     errors.email = ['Enter a valid email address.'];
-                }
-                if (password.length < 8) {
+                if (form.password.length < 8)
                     errors.password = ['Password must be at least 8 characters.'];
-                }
-                if (!passwordConfirmation) {
+                if (!form.password_confirmation)
                     errors.password_confirmation = ['Please confirm your password.'];
-                } else if (passwordConfirmation !== password) {
+                else if (form.password_confirmation !== form.password)
                     errors.password_confirmation = ['Passwords do not match.'];
-                }
                 return errors;
             },
             authenticate: () =>
                 register({
-                    name: name.trim(),
-                    email: email.trim(),
-                    password,
-                    password_confirmation: passwordConfirmation,
+                    ...form,
+                    name: form.name.trim(),
+                    email: form.email.trim(),
                 }),
         });
 
-    const togglePasswordVisibility = () => setShowPassword((prev) => !prev);
+    function updateField(key: keyof typeof form, value: string) {
+        setForm((prev) => ({ ...prev, [key]: value }));
+        clearFieldError(key);
+    }
+
+    const togglePassword = () => setShowPassword((prev) => !prev);
 
     return (
         <AuthCard
@@ -83,13 +83,9 @@ export function RegisterPage() {
                         autoComplete="name"
                         enterKeyHint="next"
                         required
-                        aria-invalid={Boolean(fieldErrors.name?.[0])}
-                        aria-describedby={fieldErrors.name?.[0] ? 'register-name-error' : undefined}
-                        value={name}
-                        onChange={(event) => {
-                            setName(event.target.value);
-                            clearFieldError('name');
-                        }}
+                        {...fieldA11yProps('register-name', fieldErrors.name?.[0])}
+                        value={form.name}
+                        onChange={(e) => updateField('name', e.target.value)}
                         className={inputVariants()}
                     />
                 </FormField>
@@ -103,15 +99,9 @@ export function RegisterPage() {
                         spellCheck={false}
                         enterKeyHint="next"
                         required
-                        aria-invalid={Boolean(fieldErrors.email?.[0])}
-                        aria-describedby={
-                            fieldErrors.email?.[0] ? 'register-email-error' : undefined
-                        }
-                        value={email}
-                        onChange={(event) => {
-                            setEmail(event.target.value);
-                            clearFieldError('email');
-                        }}
+                        {...fieldA11yProps('register-email', fieldErrors.email?.[0])}
+                        value={form.email}
+                        onChange={(e) => updateField('email', e.target.value)}
                         className={inputVariants()}
                     />
                 </FormField>
@@ -125,22 +115,18 @@ export function RegisterPage() {
                     <PasswordInput
                         id="register-password"
                         name="password"
-                        value={password}
+                        value={form.password}
                         autoComplete="new-password"
                         enterKeyHint="next"
                         minLength={8}
                         showPassword={showPassword}
-                        aria-invalid={Boolean(fieldErrors.password?.[0])}
-                        aria-describedby={
-                            fieldErrors.password?.[0]
-                                ? 'register-password-hint register-password-error'
-                                : 'register-password-hint'
-                        }
-                        onChange={(event) => {
-                            setPassword(event.target.value);
-                            clearFieldError('password');
-                        }}
-                        onToggleVisibility={togglePasswordVisibility}
+                        {...fieldA11yProps(
+                            'register-password',
+                            fieldErrors.password?.[0],
+                            'At least 8 characters.',
+                        )}
+                        onChange={(e) => updateField('password', e.target.value)}
+                        onToggleVisibility={togglePassword}
                     />
                 </FormField>
 
@@ -152,21 +138,16 @@ export function RegisterPage() {
                     <PasswordInput
                         id="register-password-confirmation"
                         name="password_confirmation"
-                        value={passwordConfirmation}
+                        value={form.password_confirmation}
                         autoComplete="new-password"
                         minLength={8}
                         showPassword={showPassword}
-                        aria-invalid={Boolean(fieldErrors.password_confirmation?.[0])}
-                        aria-describedby={
-                            fieldErrors.password_confirmation?.[0]
-                                ? 'register-password-confirmation-error'
-                                : undefined
-                        }
-                        onChange={(event) => {
-                            setPasswordConfirmation(event.target.value);
-                            clearFieldError('password_confirmation');
-                        }}
-                        onToggleVisibility={togglePasswordVisibility}
+                        {...fieldA11yProps(
+                            'register-password-confirmation',
+                            fieldErrors.password_confirmation?.[0],
+                        )}
+                        onChange={(e) => updateField('password_confirmation', e.target.value)}
+                        onToggleVisibility={togglePassword}
                     />
                 </FormField>
 

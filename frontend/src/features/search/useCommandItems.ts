@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
-import { apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
 import { formatMoney } from '@/shared/lib/format';
+import { useFetch } from '@/shared/lib/useFetch';
 import type { Category, PaginatedResponse, Product } from '@/shared/types/api';
 
 export interface CommandItem {
@@ -27,45 +26,21 @@ export function useCommandItems({ open, query, categories, onClose }: UseCommand
     const { user } = useAuth();
     const { openDrawer } = useCart();
 
-    const [products, setProducts] = useState<Product[]>([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const trimmed = query.trim();
+    const params = new URLSearchParams({ per_page: '6' });
+    if (trimmed) params.set('search', trimmed);
 
-    useEffect(() => {
-        if (!open) return;
+    const { data, loading, error } = useFetch<PaginatedResponse<Product>>(
+        open ? `/api/products?${params.toString()}` : null,
+        {
+            fallbackError: 'Unable to search inventory.',
+            debounceMs: trimmed ? 140 : 0,
+            keepPreviousData: true,
+        },
+    );
 
-        const controller = new AbortController();
-        setLoading(true);
-        setError(null);
-
-        const params = new URLSearchParams({ per_page: '6' });
-        if (query.trim()) params.set('search', query.trim());
-
-        const timer = window.setTimeout(() => {
-            apiRequest<PaginatedResponse<Product>>(`/api/products?${params.toString()}`, {
-                signal: controller.signal,
-            })
-                .then((res) => setProducts(res.data))
-                .catch((err) => {
-                    if (!isAbortError(err)) {
-                        setProducts([]);
-                        setError(extractErrorMessage(err, 'Unable to search inventory.'));
-                    }
-                })
-                .finally(() => {
-                    if (!controller.signal.aborted) {
-                        setLoading(false);
-                    }
-                });
-        }, query.trim() ? 140 : 0);
-
-        return () => {
-            window.clearTimeout(timer);
-            controller.abort();
-        };
-    }, [open, query]);
-
-    const needle = query.trim().toLowerCase();
+    const products = data?.data ?? [];
+    const needle = trimmed.toLowerCase();
     const go = (path: string) => {
         onClose();
         navigate(path);
@@ -117,7 +92,5 @@ export function useCommandItems({ open, query, categories, onClose }: UseCommand
         (item) => !needle || item.title.toLowerCase().includes(needle),
     );
 
-    const items = [...productItems, ...categoryItems, ...navItems];
-
-    return { items, loading, error };
+    return { items: [...productItems, ...categoryItems, ...navItems], loading, error };
 }

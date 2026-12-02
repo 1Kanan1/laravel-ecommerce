@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
-import { apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
 import { formatDate, formatMoney } from '@/shared/lib/format';
+import { useFetch } from '@/shared/lib/useFetch';
 import type { Order, PaginatedResponse } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { DataTable } from '@/shared/ui/DataTable';
@@ -13,38 +12,11 @@ import { OrderStatusBadge } from './OrderStatusBadge';
 
 export function OrdersPage() {
     const { user, loading: authLoading } = useAuth();
-    const [orders, setOrders] = useState<Order[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (authLoading) return;
-        if (!user) {
-            setOrders([]);
-            setError(null);
-            setLoading(false);
-            return;
-        }
-
-        const controller = new AbortController();
-        setLoading(true);
-        setError(null);
-
-        apiRequest<PaginatedResponse<Order>>('/api/orders', { signal: controller.signal })
-            .then((response) => setOrders(response.data))
-            .catch((err) => {
-                if (!isAbortError(err)) {
-                    setError(extractErrorMessage(err, 'Unable to load orders.'));
-                }
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
-            });
-
-        return () => controller.abort();
-    }, [user, authLoading]);
+    const { data, loading, error } = useFetch<PaginatedResponse<Order>>(
+        !authLoading && user ? '/api/orders' : null,
+        { fallbackError: 'Unable to load orders.' },
+    );
+    const orders = data?.data ?? [];
 
     if (!authLoading && !user) {
         return (
@@ -79,7 +51,7 @@ export function OrdersPage() {
 
             {error && <AlertBanner message={error} className="mt-6" />}
 
-            {loading ? (
+            {authLoading || loading ? (
                 <TableSkeleton rows={3} rowHeight="h-14" className="mt-8" />
             ) : orders.length === 0 ? (
                 <EmptyState

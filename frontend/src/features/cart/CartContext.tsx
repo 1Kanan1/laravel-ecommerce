@@ -20,7 +20,6 @@ import {
 } from './cartApi';
 import {
     addGuestEntry,
-    clearGuestEntries,
     loadGuestEntries,
     saveGuestEntries,
     toGuestCart,
@@ -85,7 +84,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
                 return runMutation(async () => {
                     const merged = await mergeGuestEntries(guestEntries);
-                    clearGuestEntries();
+                    saveGuestEntries([]);
                     setCart(merged);
                     return merged;
                 });

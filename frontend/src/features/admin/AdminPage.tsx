@@ -1,13 +1,14 @@
+import { motion } from 'motion/react';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import type { Category, Product } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { PlusIcon } from '@/shared/ui/Icons';
 import { PaginationBar } from '@/shared/ui/PaginationBar';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { buttonVariants } from '@/shared/ui/variants';
-import { AdminHeader } from './AdminHeader';
 import { AdminTabs, type AdminTab } from './AdminTabs';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 import { AdminCategoriesTable } from './categories/AdminCategoriesTable';
@@ -21,6 +22,10 @@ interface AdminPageProps {
     onCatalogChanged: () => Promise<void>;
 }
 
+type ActiveModal =
+    | { kind: 'product'; open: boolean; item: Product | null; session: number }
+    | { kind: 'category'; open: boolean; item: Category | null; session: number };
+
 type PendingDelete =
     | { kind: 'product'; item: Product }
     | { kind: 'category'; item: Category };
@@ -30,15 +35,8 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
     const isAdmin = !authLoading && user?.role === 'admin';
     const panelId = useId();
     const [tab, setTab] = useState<AdminTab>('products');
-
-    const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-    const [productModalOpen, setProductModalOpen] = useState(false);
-    const [productSession, setProductSession] = useState(0);
-
-    const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-    const [categoryModalOpen, setCategoryModalOpen] = useState(false);
-    const [categorySession, setCategorySession] = useState(0);
-
+    const [modal, setModal] = useState<ActiveModal | null>(null);
+    const [sessionSeq, setSessionSeq] = useState(0);
     const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
 
     const catalog = useAdminCatalog({ enabled: isAdmin, onCatalogChanged });
@@ -76,43 +74,57 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
         );
     }
 
-    function openProductModal(product: Product | null) {
-        setEditingProduct(product);
-        catalog.setProductErrors({});
-        setProductSession((prev) => prev + 1);
-        setProductModalOpen(true);
+    function openModal(next: { kind: 'product'; item: Product | null } | { kind: 'category'; item: Category | null }) {
+        const nextSession = sessionSeq + 1;
+        setSessionSeq(nextSession);
+        catalog.setFormErrors({});
+        setModal({ ...next, open: true, session: nextSession });
     }
 
-    function openCategoryModal(category: Category | null) {
-        setEditingCategory(category);
-        catalog.setCategoryErrors({});
-        setCategorySession((prev) => prev + 1);
-        setCategoryModalOpen(true);
-    }
-
-    function openCreateModal() {
-        if (tab === 'products') {
-            openProductModal(null);
-        } else {
-            openCategoryModal(null);
-        }
-    }
+    const closeModal = () => setModal((prev) => (prev ? { ...prev, open: false } : null));
 
     async function confirmDelete() {
         if (!pendingDelete) return;
         const target = pendingDelete;
         setPendingDelete(null);
-        if (target.kind === 'product') {
-            await catalog.deleteProduct(target.item);
-        } else {
-            await catalog.deleteCategory(target.item);
-        }
+        if (target.kind === 'product') await catalog.deleteProduct(target.item);
+        else await catalog.deleteCategory(target.item);
     }
+
+    const productModal = modal?.kind === 'product' ? modal : null;
+    const categoryModal = modal?.kind === 'category' ? modal : null;
 
     return (
         <div className="min-h-[calc(100vh-8rem)] bg-paper-alt px-4 py-10 sm:px-6">
             <div className="mx-auto max-w-6xl">
-                <AdminHeader tab={tab} onCreate={openCreateModal} />
+                <header className="flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <p className="font-mono text-[11px] tracking-[0.06em] text-ink-muted uppercase">
+                            Operations Console
+                        </p>
+                        <h1 className="mt-1 text-3xl font-normal tracking-[-0.03em] text-ink">
+                            Store admin
+                        </h1>
+                        <p className="mt-1 text-sm text-ink-muted">
+                            Manage catalog inventory, draft visibility, and storefront categories.
+                        </p>
+                    </div>
+                    <motion.button
+                        type="button"
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() =>
+                            openModal(
+                                tab === 'products'
+                                    ? { kind: 'product', item: null }
+                                    : { kind: 'category', item: null },
+                            )
+                        }
+                        className={buttonVariants({ variant: 'accent', size: 'sm' })}
+                    >
+                        <PlusIcon className="size-4" />
+                        {tab === 'products' ? 'Add product' : 'Add category'}
+                    </motion.button>
+                </header>
 
                 <AdminTabs
                     tab={tab}
@@ -136,10 +148,8 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
                                 products={catalog.products}
                                 loading={catalog.loadingProducts}
                                 deletingKey={catalog.deletingKey}
-                                onEdit={openProductModal}
-                                onDelete={(product) =>
-                                    setPendingDelete({ kind: 'product', item: product })
-                                }
+                                onEdit={(item) => openModal({ kind: 'product', item })}
+                                onDelete={(item) => setPendingDelete({ kind: 'product', item })}
                             />
                             {catalog.productsMeta && (
                                 <PaginationBar
@@ -154,40 +164,38 @@ export function AdminPage({ categories, onCatalogChanged }: AdminPageProps) {
                         <AdminCategoriesTable
                             categories={categories}
                             deletingKey={catalog.deletingKey}
-                            onEdit={openCategoryModal}
-                            onDelete={(category) =>
-                                setPendingDelete({ kind: 'category', item: category })
-                            }
+                            onEdit={(item) => openModal({ kind: 'category', item })}
+                            onDelete={(item) => setPendingDelete({ kind: 'category', item })}
                         />
                     )}
                 </div>
             </div>
 
             <ProductFormModal
-                open={productModalOpen}
-                sessionKey={productSession}
-                product={editingProduct}
+                open={Boolean(productModal?.open)}
+                sessionKey={productModal?.session ?? 0}
+                product={productModal?.item ?? null}
                 categories={categories}
-                saving={catalog.savingProduct}
-                errors={catalog.productErrors}
-                onClose={() => setProductModalOpen(false)}
+                saving={catalog.saving}
+                errors={catalog.formErrors}
+                onClose={closeModal}
                 onSubmit={async (payload) => {
-                    if (await catalog.saveProduct(editingProduct, payload)) {
-                        setProductModalOpen(false);
+                    if (await catalog.saveProduct(productModal?.item ?? null, payload)) {
+                        closeModal();
                     }
                 }}
             />
 
             <CategoryFormModal
-                open={categoryModalOpen}
-                sessionKey={categorySession}
-                category={editingCategory}
-                saving={catalog.savingCategory}
-                errors={catalog.categoryErrors}
-                onClose={() => setCategoryModalOpen(false)}
+                open={Boolean(categoryModal?.open)}
+                sessionKey={categoryModal?.session ?? 0}
+                category={categoryModal?.item ?? null}
+                saving={catalog.saving}
+                errors={catalog.formErrors}
+                onClose={closeModal}
                 onSubmit={async (payload) => {
-                    if (await catalog.saveCategory(editingCategory, payload)) {
-                        setCategoryModalOpen(false);
+                    if (await catalog.saveCategory(categoryModal?.item ?? null, payload)) {
+                        closeModal();
                     }
                 }}
             />

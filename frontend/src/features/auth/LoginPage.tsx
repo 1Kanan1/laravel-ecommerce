@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { AuthCard } from '@/shared/ui/AuthCard';
-import { FormField } from '@/shared/ui/FormField';
+import { fieldA11yProps, FormField } from '@/shared/ui/FormField';
 import { PasswordInput } from '@/shared/ui/PasswordInput';
 import { buttonVariants, inputVariants } from '@/shared/ui/variants';
 import { useAuth } from './AuthContext';
@@ -18,14 +18,9 @@ export function LoginPage() {
             fallbackError: 'Unable to sign in right now.',
             validate: () => {
                 const errors: Record<string, string[]> = {};
-                if (!email.trim()) {
-                    errors.email = ['Email is required.'];
-                } else if (!EMAIL_PATTERN.test(email.trim())) {
-                    errors.email = ['Enter a valid email address.'];
-                }
-                if (!password) {
-                    errors.password = ['Password is required.'];
-                }
+                if (!email.trim()) errors.email = ['Email is required.'];
+                else if (!EMAIL_PATTERN.test(email.trim())) errors.email = ['Enter a valid email address.'];
+                if (!password) errors.password = ['Password is required.'];
                 return errors;
             },
             authenticate: () => login(email.trim(), password),
@@ -76,11 +71,10 @@ export function LoginPage() {
                         spellCheck={false}
                         enterKeyHint="next"
                         required
-                        aria-invalid={Boolean(fieldErrors.email?.[0])}
-                        aria-describedby={fieldErrors.email?.[0] ? 'login-email-error' : undefined}
+                        {...fieldA11yProps('login-email', fieldErrors.email?.[0])}
                         value={email}
-                        onChange={(event) => {
-                            setEmail(event.target.value);
+                        onChange={(e) => {
+                            setEmail(e.target.value);
                             clearFieldError('email');
                         }}
                         className={inputVariants()}
@@ -98,12 +92,9 @@ export function LoginPage() {
                         value={password}
                         autoComplete="current-password"
                         showPassword={showPassword}
-                        aria-invalid={Boolean(fieldErrors.password?.[0])}
-                        aria-describedby={
-                            fieldErrors.password?.[0] ? 'login-password-error' : undefined
-                        }
-                        onChange={(event) => {
-                            setPassword(event.target.value);
+                        {...fieldA11yProps('login-password', fieldErrors.password?.[0])}
+                        onChange={(e) => {
+                            setPassword(e.target.value);
                             clearFieldError('password');
                         }}
                         onToggleVisibility={() => setShowPassword((prev) => !prev)}

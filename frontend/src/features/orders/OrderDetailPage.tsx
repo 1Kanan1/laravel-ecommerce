@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
 import { formatDate, formatMoney } from '@/shared/lib/format';
+import { useFetch } from '@/shared/lib/useFetch';
 import type { Order, ResourceResponse } from '@/shared/types/api';
 import { DataTable } from '@/shared/ui/DataTable';
 import { EmptyState } from '@/shared/ui/EmptyState';
@@ -12,45 +11,18 @@ import { OrderStatusBadge } from './OrderStatusBadge';
 
 export function OrderDetailPage() {
     const { orderId } = useParams<{ orderId: string }>();
-    const [order, setOrder] = useState<Order | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
+    const { data, loading, error, status } = useFetch<ResourceResponse<Order>>(
+        orderId ? `/api/orders/${encodeURIComponent(orderId)}` : null,
+        { fallbackError: 'Unable to load order.' },
+    );
 
-    useEffect(() => {
-        if (!orderId) {
-            setOrder(null);
-            setError('Order not found.');
-            setLoading(false);
-            return;
-        }
-
-        const controller = new AbortController();
-        setOrder(null);
-        setLoading(true);
-        setError(null);
-
-        apiRequest<ResourceResponse<Order>>(`/api/orders/${encodeURIComponent(orderId)}`, {
-            signal: controller.signal,
-        })
-            .then((response) => setOrder(response.data))
-            .catch((err) => {
-                if (isAbortError(err)) return;
-                if (err instanceof ApiError && err.status === 403) {
-                    setError('You do not have permission to view this order.');
-                } else if (err instanceof ApiError && err.status === 404) {
-                    setError('Order not found.');
-                } else {
-                    setError(extractErrorMessage(err, 'Unable to load order.'));
-                }
-            })
-            .finally(() => {
-                if (!controller.signal.aborted) {
-                    setLoading(false);
-                }
-            });
-
-        return () => controller.abort();
-    }, [orderId]);
+    const order = data?.data ?? null;
+    const errorMessage =
+        !orderId || status === 404
+            ? 'Order not found.'
+            : status === 403
+              ? 'You do not have permission to view this order.'
+              : error;
 
     if (loading) {
         return (
@@ -61,13 +33,13 @@ export function OrderDetailPage() {
         );
     }
 
-    if (error || !order) {
+    if (errorMessage || !order) {
         return (
             <EmptyState
                 as="h1"
                 bordered={false}
                 className="mx-auto max-w-2xl px-4 py-16 sm:px-6"
-                title={error ?? 'Order unavailable'}
+                title={errorMessage ?? 'Order unavailable'}
                 action={
                     <Link to="/orders" className={buttonVariants({ variant: 'primary' })}>
                         <ArrowLeftIcon className="size-4" />

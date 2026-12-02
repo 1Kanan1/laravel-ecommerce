@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { useRef, type KeyboardEvent } from 'react';
+import { useTablistKeys } from '@/shared/lib/useTablistKeys';
 
 export type AdminTab = 'products' | 'categories';
 
@@ -20,24 +20,11 @@ export function AdminTabs({
     panelId,
     onSelect,
 }: AdminTabsProps) {
-    const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
     const counts: Record<AdminTab, number> = {
         products: productCount,
         categories: categoryCount,
     };
-
-    function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, idx: number) {
-        let nextIndex = idx;
-        if (event.key === 'ArrowRight') nextIndex = (idx + 1) % TABS.length;
-        else if (event.key === 'ArrowLeft') nextIndex = (idx - 1 + TABS.length) % TABS.length;
-        else if (event.key === 'Home') nextIndex = 0;
-        else if (event.key === 'End') nextIndex = TABS.length - 1;
-        else return;
-
-        event.preventDefault();
-        onSelect(TABS[nextIndex]);
-        tabRefs.current[nextIndex]?.focus();
-    }
+    const { setTabRef, onKeyDown } = useTablistKeys(TABS, (nextTab) => onSelect(nextTab));
 
     return (
         <div
@@ -50,9 +37,7 @@ export function AdminTabs({
                 return (
                     <button
                         key={nextTab}
-                        ref={(el) => {
-                            tabRefs.current[idx] = el;
-                        }}
+                        ref={setTabRef(idx)}
                         id={`admin-tab-${nextTab}`}
                         type="button"
                         role="tab"
@@ -60,11 +45,9 @@ export function AdminTabs({
                         aria-selected={active}
                         aria-controls={panelId}
                         onClick={() => onSelect(nextTab)}
-                        onKeyDown={(event) => handleKeyDown(event, idx)}
+                        onKeyDown={(event) => onKeyDown(event, idx)}
                         className={`relative px-3.5 py-2.5 text-sm capitalize transition-colors ${
-                            active
-                                ? 'font-medium text-ink'
-                                : 'text-ink-muted hover:text-ink'
+                            active ? 'font-medium text-ink' : 'text-ink-muted hover:text-ink'
                         }`}
                     >
                         <span>
