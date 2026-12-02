@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeftIcon } from '@/shared/ui/Icons';
-import { DataTable } from '@/shared/ui/DataTable';
-import { EmptyState } from '@/shared/ui/EmptyState';
-import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
-import { ApiError, apiRequest } from '@/shared/api/client';
+import { ApiError, apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
 import { formatDate, formatMoney } from '@/shared/lib/format';
 import type { Order, ResourceResponse } from '@/shared/types/api';
+import { DataTable } from '@/shared/ui/DataTable';
+import { EmptyState } from '@/shared/ui/EmptyState';
+import { ArrowLeftIcon } from '@/shared/ui/Icons';
+import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
+import { orderStatusTone } from './OrdersPage';
 
 export function OrderDetailPage() {
     const { orderId } = useParams<{ orderId: string }>();
@@ -15,32 +16,39 @@ export function OrderDetailPage() {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!orderId) return;
-        let cancelled = false;
+        if (!orderId) {
+            setOrder(null);
+            setError('Order not found.');
+            setLoading(false);
+            return;
+        }
+
+        const controller = new AbortController();
+        setOrder(null);
         setLoading(true);
         setError(null);
 
-        apiRequest<ResourceResponse<Order>>(`/api/orders/${encodeURIComponent(orderId)}`)
-            .then((response) => {
-                if (!cancelled) setOrder(response.data);
-            })
+        apiRequest<ResourceResponse<Order>>(`/api/orders/${encodeURIComponent(orderId)}`, {
+            signal: controller.signal,
+        })
+            .then((response) => setOrder(response.data))
             .catch((err) => {
-                if (cancelled) return;
+                if (isAbortError(err)) return;
                 if (err instanceof ApiError && err.status === 403) {
                     setError('You do not have permission to view this order.');
                 } else if (err instanceof ApiError && err.status === 404) {
                     setError('Order not found.');
                 } else {
-                    setError(err instanceof Error ? err.message : 'Unable to load order.');
+                    setError(extractErrorMessage(err, 'Unable to load order.'));
                 }
             })
             .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             });
 
-        return () => {
-            cancelled = true;
-        };
+        return () => controller.abort();
     }, [orderId]);
 
     if (loading) {
@@ -86,7 +94,13 @@ export function OrderDetailPage() {
                     </h1>
                     <p className="mt-1 text-sm text-ink-muted">{formatDate(order.created_at)}</p>
                 </div>
-                <span className={badgeVariants({ tone: 'moss', capitalize: true, class: 'px-3 py-1 text-xs' })}>
+                <span
+                    className={badgeVariants({
+                        tone: orderStatusTone(order.status),
+                        capitalize: true,
+                        class: 'px-3 py-1 text-xs',
+                    })}
+                >
                     {order.status}
                 </span>
             </div>

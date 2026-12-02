@@ -1,13 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { useAuth } from '@/features/auth/AuthContext';
+import { apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
+import { formatDate, formatMoney } from '@/shared/lib/format';
+import type { Order, PaginatedResponse } from '@/shared/types/api';
 import { AlertBanner } from '@/shared/ui/AlertBanner';
 import { DataTable } from '@/shared/ui/DataTable';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { badgeVariants, buttonVariants } from '@/shared/ui/variants';
-import { useAuth } from '@/features/auth/AuthContext';
-import { apiRequest } from '@/shared/api/client';
-import { formatDate, formatMoney } from '@/shared/lib/format';
-import type { Order, PaginatedResponse } from '@/shared/types/api';
+
+const ORDER_STATUS_TONE: Record<Order['status'], 'moss' | 'danger' | 'neutral'> = {
+    paid: 'moss',
+    cancelled: 'danger',
+    pending: 'neutral',
+};
+
+export function orderStatusTone(status: Order['status']): 'moss' | 'danger' | 'neutral' {
+    return ORDER_STATUS_TONE[status];
+}
 
 export function OrdersPage() {
     const { user, loading: authLoading } = useAuth();
@@ -18,26 +28,30 @@ export function OrdersPage() {
     useEffect(() => {
         if (authLoading) return;
         if (!user) {
+            setOrders([]);
+            setError(null);
             setLoading(false);
             return;
         }
 
-        let cancelled = false;
+        const controller = new AbortController();
         setLoading(true);
-        apiRequest<PaginatedResponse<Order>>('/api/orders')
-            .then((response) => {
-                if (!cancelled) setOrders(response.data);
-            })
-            .catch((err: Error) => {
-                if (!cancelled) setError(err.message);
+        setError(null);
+
+        apiRequest<PaginatedResponse<Order>>('/api/orders', { signal: controller.signal })
+            .then((response) => setOrders(response.data))
+            .catch((err) => {
+                if (!isAbortError(err)) {
+                    setError(extractErrorMessage(err, 'Unable to load orders.'));
+                }
             })
             .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (!controller.signal.aborted) {
+                    setLoading(false);
+                }
             });
 
-        return () => {
-            cancelled = true;
-        };
+        return () => controller.abort();
     }, [user, authLoading]);
 
     if (!authLoading && !user) {
@@ -121,7 +135,12 @@ export function OrdersPage() {
                                 {formatDate(order.created_at)}
                             </td>
                             <td data-label="Status">
-                                <span className={badgeVariants({ tone: 'moss', capitalize: true })}>
+                                <span
+                                    className={badgeVariants({
+                                        tone: orderStatusTone(order.status),
+                                        capitalize: true,
+                                    })}
+                                >
                                     {order.status}
                                 </span>
                             </td>
