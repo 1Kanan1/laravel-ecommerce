@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
-import { apiRequest } from '@/shared/api/client';
+import { apiRequest, extractErrorMessage, isAbortError } from '@/shared/api/client';
 import { formatMoney } from '@/shared/lib/format';
 import type { Category, PaginatedResponse, Product } from '@/shared/types/api';
 
@@ -29,31 +29,39 @@ export function useCommandItems({ open, query, categories, onClose }: UseCommand
 
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         if (!open) return;
-        let cancelled = false;
+
+        const controller = new AbortController();
         setLoading(true);
+        setError(null);
 
         const params = new URLSearchParams({ per_page: '6' });
         if (query.trim()) params.set('search', query.trim());
 
         const timer = window.setTimeout(() => {
-            apiRequest<PaginatedResponse<Product>>(`/api/products?${params.toString()}`)
-                .then((res) => {
-                    if (!cancelled) setProducts(res.data);
-                })
-                .catch(() => {
-                    if (!cancelled) setProducts([]);
+            apiRequest<PaginatedResponse<Product>>(`/api/products?${params.toString()}`, {
+                signal: controller.signal,
+            })
+                .then((res) => setProducts(res.data))
+                .catch((err) => {
+                    if (!isAbortError(err)) {
+                        setProducts([]);
+                        setError(extractErrorMessage(err, 'Unable to search inventory.'));
+                    }
                 })
                 .finally(() => {
-                    if (!cancelled) setLoading(false);
+                    if (!controller.signal.aborted) {
+                        setLoading(false);
+                    }
                 });
         }, query.trim() ? 140 : 0);
 
         return () => {
-            cancelled = true;
             window.clearTimeout(timer);
+            controller.abort();
         };
     }, [open, query]);
 
@@ -113,5 +121,5 @@ export function useCommandItems({ open, query, categories, onClose }: UseCommand
         return [...productItems, ...categoryItems, ...navItems];
     }, [products, categories, query, user, navigate, onClose, openDrawer]);
 
-    return { items, loading };
+    return { items, loading, error };
 }

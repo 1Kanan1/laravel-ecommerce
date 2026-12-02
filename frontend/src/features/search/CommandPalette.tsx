@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { useCommandItems } from './useCommandItems';
+import { useCallback, useId, useState, type KeyboardEvent } from 'react';
 import type { Category } from '@/shared/types/api';
-import { CommandResultsList } from './CommandResultsList';
 import { SearchIcon } from '@/shared/ui/Icons';
 import { ModalDialog } from '@/shared/ui/ModalDialog';
+import { CommandResultsList, commandOptionId } from './CommandResultsList';
+import { useCommandItems } from './useCommandItems';
 
 interface CommandPaletteProps {
     open: boolean;
@@ -12,25 +12,33 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, categories, onClose }: CommandPaletteProps) {
-    const inputRef = useRef<HTMLInputElement>(null);
+    const listboxId = useId();
     const [query, setQuery] = useState('');
     const [activeIndex, setActiveIndex] = useState(0);
 
-    const { items, loading } = useCommandItems({ open, query, categories, onClose });
-
-    useEffect(() => {
-        if (!open) return;
+    const handleClose = useCallback(() => {
         setQuery('');
         setActiveIndex(0);
-        const timer = window.setTimeout(() => inputRef.current?.focus(), 20);
-        return () => window.clearTimeout(timer);
-    }, [open]);
+        onClose();
+    }, [onClose]);
 
-    useEffect(() => {
+    const { items, loading, error } = useCommandItems({
+        open,
+        query,
+        categories,
+        onClose: handleClose,
+    });
+
+    const clampedActiveIndex =
+        items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
+    const activeItem = items[clampedActiveIndex];
+
+    function handleQueryChange(nextQuery: string) {
+        setQuery(nextQuery);
         setActiveIndex(0);
-    }, [items.length, query]);
+    }
 
-    function handleKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
         if (items.length === 0) return;
         if (event.key === 'ArrowDown') {
             event.preventDefault();
@@ -40,7 +48,7 @@ export function CommandPalette({ open, categories, onClose }: CommandPaletteProp
             setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
         } else if (event.key === 'Enter') {
             event.preventDefault();
-            items[activeIndex]?.onSelect();
+            activeItem?.onSelect();
         }
     }
 
@@ -50,7 +58,7 @@ export function CommandPalette({ open, categories, onClose }: CommandPaletteProp
             variant="command"
             ariaLabel="Quick search catalog and commands"
             lightDismiss
-            onClose={onClose}
+            onClose={handleClose}
         >
             <div className="flex items-center gap-3 border-b border-ink/10 px-4 py-3.5">
                 <SearchIcon className="size-4 shrink-0 text-ink-muted" />
@@ -58,11 +66,16 @@ export function CommandPalette({ open, categories, onClose }: CommandPaletteProp
                     Search products, categories, or commands
                 </label>
                 <input
-                    ref={inputRef}
                     id="command-search"
+                    data-autofocus=""
                     type="search"
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-controls={listboxId}
+                    aria-autocomplete="list"
+                    aria-activedescendant={activeItem ? commandOptionId(activeItem.id) : undefined}
                     value={query}
-                    onChange={(event) => setQuery(event.target.value)}
+                    onChange={(event) => handleQueryChange(event.target.value)}
                     onKeyDown={handleKeyDown}
                     placeholder="Search catalog, categories, or jump to a page…"
                     className="w-full bg-transparent text-sm text-ink placeholder:text-ink-subtle focus:outline-none"
@@ -72,12 +85,18 @@ export function CommandPalette({ open, categories, onClose }: CommandPaletteProp
                 </kbd>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-2" role="listbox" aria-label="Search results">
+            <div
+                id={listboxId}
+                className="flex-1 overflow-y-auto p-2"
+                role="listbox"
+                aria-label="Search results"
+            >
                 <CommandResultsList
                     items={items}
                     loading={loading}
+                    error={error}
                     query={query}
-                    activeIndex={activeIndex}
+                    activeIndex={clampedActiveIndex}
                     onHoverIndex={setActiveIndex}
                 />
             </div>

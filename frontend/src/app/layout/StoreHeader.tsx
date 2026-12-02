@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '@/features/auth/AuthContext';
 import { useCart } from '@/features/cart/CartContext';
@@ -20,10 +20,20 @@ export function StoreHeader({ onOpenCommand }: StoreHeaderProps) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const mobileNavId = useId();
 
-    async function handleLogout() {
-        await logout();
+    const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+
+    useEffect(() => {
         setMobileMenuOpen(false);
-        navigate('/');
+    }, [location.pathname]);
+
+    async function handleLogout() {
+        try {
+            await logout();
+            setMobileMenuOpen(false);
+            navigate('/');
+        } catch {
+            return;
+        }
     }
 
     return (
@@ -50,7 +60,7 @@ export function StoreHeader({ onOpenCommand }: StoreHeaderProps) {
                     <Link
                         to="/"
                         className="inline-flex items-center gap-2 text-base font-medium tracking-[-0.03em] text-ink"
-                        onClick={() => setMobileMenuOpen(false)}
+                        onClick={closeMobileMenu}
                     >
                         <span
                             aria-hidden="true"
@@ -79,7 +89,7 @@ export function StoreHeader({ onOpenCommand }: StoreHeaderProps) {
                 open={mobileMenuOpen}
                 pathname={location.pathname}
                 user={user}
-                onClose={() => setMobileMenuOpen(false)}
+                onClose={closeMobileMenu}
                 onLogout={() => void handleLogout()}
             />
         </header>

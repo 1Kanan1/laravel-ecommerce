@@ -1,38 +1,44 @@
 import { MotionConfig } from 'motion/react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Route, Routes } from 'react-router';
-import { CartDrawer } from '@/features/cart/CartDrawer';
-import { CommandPalette } from '@/features/search/CommandPalette';
 import { StoreHeader } from '@/app/layout/StoreHeader';
-import { AuthProvider } from '@/features/auth/AuthContext';
-import { CartProvider } from '@/features/cart/CartContext';
-import { apiRequest } from '@/shared/api/client';
-import { initFormAriaSync } from '@/shared/lib/formValidation';
 import { AdminPage } from '@/features/admin/AdminPage';
+import { AuthProvider } from '@/features/auth/AuthContext';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
-import { OrdersPage } from '@/features/orders/OrdersPage';
-import { ProductDetailPage } from '@/features/catalog/ProductDetailPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
+import { CartProvider } from '@/features/cart/CartContext';
+import { CartDrawer } from '@/features/cart/CartDrawer';
+import { ProductDetailPage } from '@/features/catalog/ProductDetailPage';
 import { StorefrontPage } from '@/features/catalog/StorefrontPage';
 import { AboutPage, ContactPage, PricingPage } from '@/features/info/InfoPages';
+import { OrderDetailPage } from '@/features/orders/OrderDetailPage';
+import { OrdersPage } from '@/features/orders/OrdersPage';
+import { CommandPalette } from '@/features/search/CommandPalette';
+import { apiRequest, isAbortError } from '@/shared/api/client';
+import { initFormAriaSync } from '@/shared/lib/formValidation';
 import type { Category, ResourceResponse } from '@/shared/types/api';
 
 function StoreShell() {
     const [categories, setCategories] = useState<Category[]>([]);
     const [commandOpen, setCommandOpen] = useState(false);
 
-    const loadCategories = useCallback(async () => {
+    const loadCategories = useCallback(async (signal?: AbortSignal) => {
         try {
-            const response = await apiRequest<ResourceResponse<Category[]>>('/api/categories');
+            const response = await apiRequest<ResourceResponse<Category[]>>('/api/categories', {
+                signal,
+            });
             setCategories(response.data);
-        } catch {
-            // Keep existing category state if API is unreachable during startup.
+        } catch (err) {
+            if (!isAbortError(err)) {
+                return;
+            }
         }
     }, []);
 
     useEffect(() => {
-        void loadCategories();
+        const controller = new AbortController();
+        void loadCategories(controller.signal);
+        return () => controller.abort();
     }, [loadCategories]);
 
     useEffect(() => initFormAriaSync(), []);
@@ -48,6 +54,10 @@ function StoreShell() {
         return () => window.removeEventListener('keydown', handleShortcut);
     }, []);
 
+    const openCommand = useCallback(() => setCommandOpen(true), []);
+    const closeCommand = useCallback(() => setCommandOpen(false), []);
+    const reloadCategories = useCallback(() => loadCategories(), [loadCategories]);
+
     return (
         <div className="flex min-h-screen flex-col bg-paper text-ink">
             <a
@@ -57,7 +67,7 @@ function StoreShell() {
                 Skip to main content
             </a>
 
-            <StoreHeader onOpenCommand={() => setCommandOpen(true)} />
+            <StoreHeader onOpenCommand={openCommand} />
 
             <main id="main-content" className="flex-1">
                 <Routes>
@@ -66,7 +76,7 @@ function StoreShell() {
                         element={
                             <StorefrontPage
                                 categories={categories}
-                                onOpenCommand={() => setCommandOpen(true)}
+                                onOpenCommand={openCommand}
                             />
                         }
                     />
@@ -83,7 +93,7 @@ function StoreShell() {
                         element={
                             <AdminPage
                                 categories={categories}
-                                onCatalogChanged={loadCategories}
+                                onCatalogChanged={reloadCategories}
                             />
                         }
                     />
@@ -125,7 +135,7 @@ function StoreShell() {
             <CommandPalette
                 open={commandOpen}
                 categories={categories}
-                onClose={() => setCommandOpen(false)}
+                onClose={closeCommand}
             />
         </div>
     );

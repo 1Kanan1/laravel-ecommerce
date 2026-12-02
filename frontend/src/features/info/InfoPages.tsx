@@ -1,28 +1,28 @@
 import { Link } from 'react-router';
 import { buttonVariants } from '@/shared/ui/variants';
 
-export function PricingPage() {
-    const tiers = [
-        {
-            name: 'Standard shipping',
-            price: '$8',
-            note: 'Free on orders over $75',
-            detail: 'Tracked 3-5 business day delivery across the continental US with carbon-neutral packaging.',
-        },
-        {
-            name: 'Express studio dispatch',
-            price: '$18',
-            note: 'Next-day fulfillment',
-            detail: 'Priority warehouse pick and 2-day air delivery for in-stock items ordered before 2pm.',
-        },
-        {
-            name: 'Wholesale & studio',
-            price: 'Custom',
-            note: '20+ units per SKU',
-            detail: 'Volume tier pricing for design teams, studios, and small independent retailers.',
-        },
-    ];
+const SHIPPING_TIERS = [
+    {
+        name: 'Standard shipping',
+        price: '$8',
+        note: 'Free on orders over $75',
+        detail: 'Tracked 3-5 business day delivery across the continental US with carbon-neutral packaging.',
+    },
+    {
+        name: 'Express studio dispatch',
+        price: '$18',
+        note: 'Next-day fulfillment',
+        detail: 'Priority warehouse pick and 2-day air delivery for in-stock items ordered before 2pm.',
+    },
+    {
+        name: 'Wholesale & studio',
+        price: 'Custom',
+        note: '20+ units per SKU',
+        detail: 'Volume tier pricing for design teams, studios, and small independent retailers.',
+    },
+] as const;
 
+export function PricingPage() {
     return (
         <div className="mx-auto max-w-5xl px-4 py-14 sm:px-6">
             <p className="font-mono text-[11px] tracking-[0.06em] text-ink-muted uppercase">
@@ -37,7 +37,7 @@ export function PricingPage() {
             </p>
 
             <div className="mt-10 grid gap-5 md:grid-cols-3">
-                {tiers.map((tier) => (
+                {SHIPPING_TIERS.map((tier) => (
                     <div
                         key={tier.name}
                         className="flex flex-col justify-between rounded-2xl border border-ink/10 bg-white p-6"

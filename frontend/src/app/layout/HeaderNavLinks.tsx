@@ -8,6 +8,13 @@ export const PRIMARY_NAV_ITEMS = [
     { to: '/contact', label: 'Contact' },
 ] as const;
 
+export function isPrimaryNavActive(to: string, pathname: string): boolean {
+    if (to === '/') {
+        return pathname === '/' || pathname.startsWith('/products/');
+    }
+    return pathname === to;
+}
+
 interface HeaderNavLinksProps {
     pathname: string;
 }
@@ -16,10 +23,7 @@ export function HeaderNavLinks({ pathname }: HeaderNavLinksProps) {
     return (
         <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
             {PRIMARY_NAV_ITEMS.map((item) => {
-                const isActive =
-                    item.to === '/'
-                        ? pathname === '/' || pathname.startsWith('/products/')
-                        : pathname === item.to;
+                const isActive = isPrimaryNavActive(item.to, pathname);
                 return (
                     <Link
                         key={item.to}
