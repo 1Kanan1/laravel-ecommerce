@@ -41,7 +41,7 @@ final class AuthController extends Controller
             ]);
         }
 
-        $request->session()->regenerate(); // rotate the session ID
+        $request->session()->regenerate();
 
         return new UserResource($request->user());
     }

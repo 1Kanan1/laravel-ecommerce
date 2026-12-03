@@ -13,9 +13,6 @@ class UserRoleTest extends TestCase
 {
     use RefreshDatabase;
 
-    /**
-     * A basic feature test example.
-     */
     public function test_new_user_defaults_to_user_role(): void
     {
         $user = User::factory()->create()->refresh();
