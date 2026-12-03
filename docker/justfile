@@ -9,6 +9,10 @@ default:
 up:
     {{compose}} up -d --build
 
+# Start existing containers without rebuilding or recreating them
+start:
+    {{compose}} up -d --no-build --no-recreate
+
 # Stop and remove containers (keeps database volume)
 down:
     {{compose}} down
